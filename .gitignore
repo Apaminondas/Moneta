@@ -1,0 +1,40 @@
+# Build
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+
+# SO
+.DS_Store
+Thumbs.db
+
+# Segredos / ambiente local (NUNCA versionar)
+.env*
+!.env.example
+
+# Ferramentas de agentes e rascunhos locais
+.agents/
+.scratch/
+moneta-dashboard/.impeccable/
+
+# Playwright auth & artefatos efêmeros
+playwright/.auth/
+moneta-dashboard/playwright/.auth/
+moneta-dashboard/test-results/
+moneta-dashboard/playwright-report/
+
+# Logs
+*.log
+
+# Node & Next.js
+node_modules/
+.next/
+out/
+.pnpm-store/
+*.tsbuildinfo
