@@ -144,7 +144,7 @@ O passo a passo de variáveis, troca de hash da senha demo em produção, DNS e 
 
 ## Qualidade e testes
 
-- **Back-end Java (`./mvnw -B verify`):** **90 testes em 18 suítes** (unitários e integração com **Testcontainers PostgreSQL 16**, incluindo blindagem do perfil `prod`).
+- **Back-end Java (`./mvnw -B verify`):** **90 testes em 17 suítes executáveis** (18 arquivos com `BaseIntegrationTest`; unitários e integração com **Testcontainers PostgreSQL 16**, incluindo blindagem do perfil `prod`).
 - **Front-end (`moneta-dashboard`):** `npx tsc --noEmit`, `npm run lint` e `npm run build` sem erros.
 - **Playwright E2E (`moneta-dashboard/e2e/`):** **32 testes** (**16 smoke** + **16 baselines visuais** em desktop `1440×900` e mobile `375×812`, executados com `--workers=1` para não acionar o rate limit de `120 req/min` do BFF).
 - **CI (GitHub Actions):** configurado em [`.github/workflows/ci.yml`](.github/workflows/ci.yml).

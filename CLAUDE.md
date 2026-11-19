@@ -75,7 +75,7 @@
 
 ## 4. Comandos, Variáveis e Testes
 
-- **Executar todos os testes Java e empacotar (18 suítes / 90 testes com Testcontainers Postgres 16):**
+- **Executar todos os testes Java e empacotar (17 suítes executáveis / 90 testes com Testcontainers Postgres 16):**
   ```powershell
   .\mvnw.cmd -B verify
   ```

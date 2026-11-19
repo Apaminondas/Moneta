@@ -144,7 +144,7 @@ See [`DEPLOY.md`](DEPLOY.md) for environment variable checklists, production BCr
 
 ## Quality & Testing
 
-- **Back-end (`./mvnw -B verify`):** **90 Java tests across 18 suites** (unit + **Testcontainers PostgreSQL 16** integration suites including `prod` security hardening coverage).
+- **Back-end (`./mvnw -B verify`):** **90 Java tests across 17 executable suites** (18 test files with `BaseIntegrationTest`; unit + **Testcontainers PostgreSQL 16** integration suites including `prod` security hardening coverage).
 - **Front-end (`moneta-dashboard`):** `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass with zero errors.
 - **Playwright E2E (`moneta-dashboard/e2e/`):** **32 checks** (**16 smoke** + **16 visual baselines** across desktop `1440×900` and mobile `375×812`, run with `--workers=1` to stay within the BFF's `120 req/min` rate limiter).
 - **CI (GitHub Actions):** configured in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).

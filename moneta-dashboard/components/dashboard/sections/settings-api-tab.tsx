@@ -20,7 +20,7 @@ const API_HIGHLIGHTS = [
   {
     value: "90",
     label: "Testes Automatizados",
-    detail: "18 suítes com PostgreSQL 16 em Testcontainers",
+    detail: "17 suítes com PostgreSQL 16 em Testcontainers",
   },
   {
     value: "11",
