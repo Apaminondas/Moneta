@@ -21,11 +21,15 @@ Thumbs.db
 # Ferramentas de agentes e rascunhos locais
 .agents/
 .scratch/
+.impeccable/
 moneta-dashboard/.impeccable/
+*.skill
 
 # Playwright auth & artefatos efêmeros
 playwright/.auth/
 moneta-dashboard/playwright/.auth/
+playwright-report/
+test-results/
 moneta-dashboard/test-results/
 moneta-dashboard/playwright-report/
 

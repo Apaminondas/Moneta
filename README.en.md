@@ -12,6 +12,7 @@
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-brightgreen)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-blue)
+![CI](https://github.com/Apaminondas/moneta/actions/workflows/ci.yml/badge.svg)
 
 ![Moneta Dashboard Preview](docs/assets/preview-moneta.png)
 
@@ -146,7 +147,7 @@ See [`DEPLOY.md`](DEPLOY.md) for environment variable checklists, production BCr
 
 - **Back-end (`./mvnw -B verify`):** **90 Java tests across 17 executable suites** (18 test files with `BaseIntegrationTest`; unit + **Testcontainers PostgreSQL 16** integration suites including `prod` security hardening coverage).
 - **Front-end (`moneta-dashboard`):** `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass with zero errors.
-- **Playwright E2E (`moneta-dashboard/e2e/`):** **32 checks** (**16 smoke** + **16 visual baselines** across desktop `1440×900` and mobile `375×812`, run with `--workers=1` to stay within the BFF's `120 req/min` rate limiter).
+- **Playwright E2E (`moneta-dashboard/e2e/`):** **32 checks** (**16 smoke** + **16 visual baselines** across desktop `1440×900` and mobile `375×812`, run with `--workers=1` to stay within the BFF's `300 req/min` rate limiter).
 - **CI (GitHub Actions):** configured in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ---
@@ -161,3 +162,9 @@ See [`DEPLOY.md`](DEPLOY.md) for environment variable checklists, production BCr
 - Base UI: [shadcn/ui](https://ui.shadcn.com) and [Radix UI](https://www.radix-ui.com) (MIT) · Icons: [Lucide](https://lucide.dev) (ISC).
 - Typography: **Inter** and **IBM Plex Mono** (OFL-1.1).
 - Licensed under the **MIT License** ([`LICENSE`](LICENSE)).
+
+---
+
+## Author
+
+**Apaminondas** · [GitHub](https://github.com/Apaminondas) · [LinkedIn](https://www.linkedin.com/in/apaminondas-de-moura-lima-neto-55606a300/)
