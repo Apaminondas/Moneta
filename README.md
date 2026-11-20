@@ -10,6 +10,7 @@
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-brightgreen)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-blue)
+![CI](https://github.com/Apaminondas/Moneta/actions/workflows/ci.yml/badge.svg)
 
 ![Dashboard do Moneta](docs/assets/preview-moneta.png)
 
@@ -81,7 +82,7 @@ O navegador só conversa com o próprio Next.js. O BFF autentica no servidor com
 Resumo dos controles que existem no código (detalhes e limitações em [`SECURITY.md`](SECURITY.md)):
 
 - **API:** JWT stateless, isolamento por usuário, `X-BFF-Secret` obrigatório em `/api/**` no perfil `prod`, cadastro desabilitado em produção, escrita da conta demo bloqueada, Swagger desligado em `prod`, Actuator limitado a `health`, CORS por variável de ambiente.
-- **BFF:** allowlist de 11 recursos `api/*`, rejeição de path traversal, proteção CSRF (`Origin` e `Sec-Fetch-Site`), limite de 64 KB por requisição, timeouts de 10 s (30 s em PDF) e rate limit por janela deslizante (120 req/min no geral, 20 em relatórios, 30 em escrita).
+- **BFF:** allowlist de 11 recursos `api/*`, rejeição de path traversal, proteção CSRF (`Origin` e `Sec-Fetch-Site`), limite de 64 KB por requisição, timeouts de 10 s (30 s em PDF) e rate limit por janela deslizante (300 req/min no geral, 60 em relatórios, 30 em escrita).
 - **Navegador:** CSP, `nosniff`, `Referrer-Policy`, `Permissions-Policy` e HSTS em produção.
 - **Modo da demo:** `readonly` por padrão (escritas recebem `403 DEMO_READ_ONLY`); `sandbox` para uso local.
 
@@ -158,8 +159,8 @@ Acesse `http://localhost:3000`. Para testar criação, edição e exclusão, use
 
 ## Autor
 
-**Apaminondas** · estudante de Análise e Desenvolvimento de Sistemas (UEPB) · [LinkedIn](https://www.linkedin.com/in/SEU-PERFIL)
+**Apaminondas** · estudante de Análise e Desenvolvimento de Sistemas (UEPB) · [LinkedIn](https://www.linkedin.com/in/apaminondas-de-moura-lima-neto-55606a300/)
 
 ## Créditos e licença
 
-Componentes de interface: [shadcn/ui](https://ui.shadcn.com) e [Radix UI](https://www.radix-ui.com) (MIT). Ícones: [Lucide](https://lucide.dev) (ISC). Fontes: Figtree, Roboto e IBM Plex Mono (OFL-1.1). Projeto sob licença MIT.
+Componentes de interface: [shadcn/ui](https://ui.shadcn.com) e [Radix UI](https://www.radix-ui.com) (MIT). Ícones: [Lucide](https://lucide.dev) (ISC). Fontes: Inter e IBM Plex Mono (OFL-1.1). Projeto sob licença MIT.
