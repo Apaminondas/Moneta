@@ -12,7 +12,7 @@
 ![Spring Boot 3.5](https://img.shields.io/badge/Spring_Boot-3.5-brightgreen)
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-black)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-blue)
-![CI](https://github.com/Apaminondas/moneta/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Apaminondas/Moneta/actions/workflows/ci.yml/badge.svg)
 
 ![Moneta Dashboard Preview](docs/assets/preview-moneta.png)
 
