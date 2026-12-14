@@ -16,7 +16,9 @@ import {
   Loader2Icon,
   MenuIcon,
   XIcon,
+  GlobeIcon,
 } from "lucide-react";
+import { useLanguage } from "@/providers/language-provider";
 import {
   useUserProfile,
   useNotifications,
@@ -48,7 +50,7 @@ interface HeaderProps {
   onMobileMenuToggle?: () => void;
 }
 
-const sectionTitles: Record<Section, string> = {
+const sectionTitlesPt: Record<Section, string> = {
   overview: "Visão Geral",
   pipeline: "Categorias",
   deals: "Lançamentos",
@@ -59,7 +61,20 @@ const sectionTitles: Record<Section, string> = {
   settings: "Ajustes",
 };
 
+const sectionTitlesEn: Record<Section, string> = {
+  overview: "Overview",
+  pipeline: "Categories",
+  deals: "Transactions",
+  customers: "Accounts",
+  team: "Budgets",
+  forecasting: "Forecasting",
+  reports: "Reports",
+  settings: "Settings",
+};
+
 export function Header({ activeSection, onNavigate, onMobileMenuToggle }: HeaderProps) {
+  const { locale, setLocale, tx } = useLanguage();
+  const sectionTitles = locale === "en" ? sectionTitlesEn : sectionTitlesPt;
   // Search state & debounce
   const [searchFocused, setSearchFocused] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -142,7 +157,7 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
         <button
           id="mobile-menu-btn"
           type="button"
-          aria-label="Abrir menu de navegação"
+          aria-label={tx("Abrir menu de navegação", "Open navigation menu")}
           onClick={onMobileMenuToggle}
           className="md:hidden w-11 h-11 shrink-0 flex items-center justify-center rounded-lg border border-input bg-secondary/40 text-foreground hover:bg-secondary transition-colors duration-150"
         >
@@ -158,7 +173,7 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
             <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
           </span>
           <CalendarIcon className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
-          <span>Referência: {shortLabel}</span>
+          <span>{tx("Referência", "Reference")}: {shortLabel}</span>
           {isPartialCurrentMonth && partialMonthBadgeLabel && (
             <Badge variant="secondary" className="text-[11px] font-medium">
               {partialMonthBadgeLabel}
@@ -172,7 +187,7 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
         {!mobileSearchOpen && (
           <button
             type="button"
-            aria-label="Buscar lançamentos e contas"
+            aria-label={tx("Buscar lançamentos e contas", "Search transactions and accounts")}
             onClick={() => {
               setMobileSearchOpen(true);
               setSearchFocused(true);
@@ -199,17 +214,17 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
           <input
             id="global-search-input"
             type="text"
-            aria-label="Buscar lançamentos e contas"
+            aria-label={tx("Buscar lançamentos e contas", "Search transactions and accounts")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Buscar lançamentos, contas..."
+            placeholder={tx("Buscar lançamentos, contas...", "Search transactions, accounts...")}
             onFocus={() => setSearchFocused(true)}
             className="w-full h-11 sm:h-9 pl-9 pr-11 sm:pr-9 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
           />
           {(searchQuery || mobileSearchOpen) && (
             <button
               type="button"
-              aria-label="Limpar busca"
+              aria-label={tx("Limpar busca", "Clear search")}
               onClick={() => {
                 setSearchQuery("");
                 if (mobileSearchOpen) {
@@ -232,13 +247,15 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
               {isSearching ? (
                 <div className="flex items-center justify-center p-6 text-sm text-muted-foreground gap-2">
                   <Loader2Icon className="w-4 h-4 animate-spin text-accent" strokeWidth={1.5} />
-                  <span>Pesquisando no servidor...</span>
+                  <span>{tx("Pesquisando no servidor...", "Searching server...")}</span>
                 </div>
               ) : searchResults && searchResults.results.length > 0 ? (
                 <div className="divide-y divide-border">
                   <div className="px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground flex items-center justify-between">
-                    <span>Resultados da Busca</span>
-                    <span className="tabular-nums">{searchResults.totalCount} itens</span>
+                    <span>{tx("Resultados da Busca", "Search Results")}</span>
+                    <span className="tabular-nums">
+                      {searchResults.totalCount} {tx("itens", "items")}
+                    </span>
                   </div>
                   {searchResults.results.map((item) => (
                     <button
@@ -274,12 +291,57 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
                 </div>
               ) : (
                 <div className="p-6 text-center text-sm text-muted-foreground">
-                  Nenhum resultado encontrado para &quot;{debouncedQuery}&quot;
+                  {tx("Nenhum resultado encontrado para", "No results found for")} &quot;{debouncedQuery}&quot;
                 </div>
               )}
             </div>
           )}
         </div>
+
+        {/* Language Switcher (PT / EN) */}
+        {!mobileSearchOpen && (
+          <div
+            role="group"
+            aria-label={tx("Selecionar idioma", "Select language")}
+            className="inline-flex items-center h-11 md:h-9 rounded-lg border border-input bg-secondary/40 p-0.5 gap-0.5"
+          >
+            <GlobeIcon
+              className="hidden sm:block w-3.5 h-3.5 text-muted-foreground ml-1.5 mr-0.5 shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <button
+              id="lang-pt-btn"
+              type="button"
+              onClick={() => setLocale("pt")}
+              aria-pressed={locale === "pt"}
+              aria-label="Português"
+              className={cn(
+                "h-full px-2 rounded-md text-xs font-medium transition-colors duration-150",
+                locale === "pt"
+                  ? "bg-secondary text-foreground border border-border shadow-xs"
+                  : "text-muted-foreground hover:text-foreground border border-transparent"
+              )}
+            >
+              PT
+            </button>
+            <button
+              id="lang-en-btn"
+              type="button"
+              onClick={() => setLocale("en")}
+              aria-pressed={locale === "en"}
+              aria-label="English"
+              className={cn(
+                "h-full px-2 rounded-md text-xs font-medium transition-colors duration-150",
+                locale === "en"
+                  ? "bg-secondary text-foreground border border-border shadow-xs"
+                  : "text-muted-foreground hover:text-foreground border border-transparent"
+              )}
+            >
+              EN
+            </button>
+          </div>
+        )}
 
         {/* Notifications Popover */}
         {!mobileSearchOpen && (
@@ -288,7 +350,7 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
               <button
                 id="notifications-bell-btn"
                 type="button"
-                aria-label="Notificações"
+                aria-label={tx("Notificações", "Notifications")}
                 className="relative w-11 h-11 md:w-9 md:h-9 flex items-center justify-center rounded-lg border border-transparent hover:border-border text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors duration-150"
               >
                 <BellIcon className="w-5 h-5" strokeWidth={1.5} />
@@ -310,10 +372,14 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
               {/* Header */}
               <div className="px-4 py-3 border-b border-border flex items-center justify-between bg-secondary/30">
                 <div className="flex items-center gap-2">
-                  <span className="font-semibold text-sm text-foreground">Notificações</span>
+                  <span className="font-semibold text-sm text-foreground">
+                    {tx("Notificações", "Notifications")}
+                  </span>
                   {unreadCount > 0 && (
                     <Badge variant="secondary" className="text-xs">
-                      {unreadCount} nova{unreadCount > 1 ? "s" : ""}
+                      {locale === "en"
+                        ? `${unreadCount} new`
+                        : `${unreadCount} nova${unreadCount > 1 ? "s" : ""}`}
                     </Badge>
                   )}
                 </div>
@@ -325,7 +391,7 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
                   className="h-8 text-xs text-muted-foreground hover:text-foreground"
                 >
                   <CheckCheckIcon data-icon="inline-start" strokeWidth={1.5} />
-                  Marcar todas
+                  {tx("Marcar todas", "Mark all read")}
                 </Button>
               </div>
 
@@ -341,7 +407,7 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
                       : "text-muted-foreground hover:text-foreground border border-transparent"
                   )}
                 >
-                  Todas
+                  {tx("Todas", "All")}
                 </button>
                 <button
                   type="button"
@@ -353,7 +419,7 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
                       : "text-muted-foreground hover:text-foreground border border-transparent"
                   )}
                 >
-                  Não lidas ({unreadCount})
+                  {tx("Não lidas", "Unread")} ({unreadCount})
                 </button>
               </div>
 
@@ -362,11 +428,13 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
                 {isLoadingNotifs ? (
                   <div className="p-8 text-center text-sm text-muted-foreground flex items-center justify-center gap-2">
                     <Loader2Icon className="w-4 h-4 animate-spin text-accent" strokeWidth={1.5} />
-                    Carregando notificações...
+                    {tx("Carregando notificações...", "Loading notifications...")}
                   </div>
                 ) : notifications.length === 0 ? (
                   <div className="p-8 text-center text-sm text-muted-foreground">
-                    Nenhuma notificação {notifFilter === "unread" ? "não lida" : "no momento"}.
+                    {notifFilter === "unread"
+                      ? tx("Nenhuma notificação não lida.", "No unread notifications.")
+                      : tx("Nenhuma notificação no momento.", "No notifications right now.")}
                   </div>
                 ) : (
                   notifications.map((item) => (
@@ -405,7 +473,8 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
                         </p>
                         {item.link && (
                           <span className="text-xs text-accent mt-1.5 inline-flex items-center gap-1 font-medium">
-                            Ver detalhes <ExternalLinkIcon className="w-4 h-4" strokeWidth={1.5} />
+                            {tx("Ver detalhes", "View details")}{" "}
+                            <ExternalLinkIcon className="w-4 h-4" strokeWidth={1.5} />
                           </span>
                         )}
                       </div>
@@ -425,7 +494,7 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
               variant="outline"
               className="hidden sm:inline-flex items-center gap-1.5 border-accent/40 bg-accent/10 text-accent text-[11px] font-medium px-2.5 py-0.5 rounded-md"
             >
-              Modo demonstração
+              {tx("Modo demonstração", "Demo mode")}
             </Badge>
 
             <DropdownMenu>
@@ -435,13 +504,13 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
                   type="button"
                   aria-label={
                     userProfile?.name
-                      ? `Menu do usuário ${userProfile.name}`
-                      : "Menu do perfil do usuário"
+                      ? tx(`Menu do usuário ${userProfile.name}`, `User menu for ${userProfile.name}`)
+                      : tx("Menu do perfil do usuário", "User profile menu")
                   }
                   title={
                     userProfile?.name
                       ? `${userProfile.name} (${userProfile.email})`
-                      : "Perfil do Usuário"
+                      : tx("Perfil do Usuário", "User Profile")
                   }
                   className="w-11 h-11 md:w-9 md:h-9 rounded-lg border border-input bg-secondary hover:border-foreground/40 transition-colors duration-150 focus:outline-none focus-visible:ring-1 focus-visible:ring-ring flex items-center justify-center"
                 >
@@ -467,16 +536,16 @@ export function Header({ activeSection, onNavigate, onMobileMenuToggle }: Header
                   className="cursor-pointer py-2"
                 >
                   <SettingsIcon strokeWidth={1.5} />
-                  <span>Ajustes & Configurações</span>
+                  <span>{tx("Ajustes & Configurações", "Settings & Preferences")}</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <div className="px-3 py-2 flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Ambiente</span>
+                  <span>{tx("Ambiente", "Environment")}</span>
                   <Badge
                     variant="outline"
                     className="border-accent/40 bg-accent/10 text-accent text-[10px] font-medium px-2 py-0"
                   >
-                    Modo demonstração
+                    {tx("Modo demonstração", "Demo mode")}
                   </Badge>
                 </div>
               </DropdownMenuContent>

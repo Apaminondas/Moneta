@@ -13,6 +13,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
+import { useLanguage } from "@/providers/language-provider";
 
 export function TopPerformers({
   performers,
@@ -23,6 +24,7 @@ export function TopPerformers({
   isLoading?: boolean;
   isError?: boolean;
 } = {}) {
+  const { tx } = useLanguage();
   const [selectedPerformer, setSelectedPerformer] = useState<PerformerItem | null>(null);
   const displayPerformers = performers ?? [];
 
@@ -32,10 +34,10 @@ export function TopPerformers({
         <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
           <div className="min-w-0">
             <h2 className="text-[15px] leading-5 font-semibold tracking-tight text-foreground whitespace-nowrap">
-              Maiores Categorias
+              {tx("Maiores Categorias", "Top Categories")}
             </h2>
             <p className="text-[13px] text-muted-foreground mt-0.5">
-              Lançamentos do mês
+              {tx("Lançamentos do mês", "Monthly transactions")}
             </p>
           </div>
           <TrophyIcon className="w-4 h-4 text-muted-foreground shrink-0" strokeWidth={1.5} />
@@ -49,11 +51,11 @@ export function TopPerformers({
           </div>
         ) : isError ? (
           <div className="py-12 text-center text-xs text-destructive">
-            Erro ao carregar maiores categorias.
+            {tx("Erro ao carregar maiores categorias.", "Error loading top categories.")}
           </div>
         ) : displayPerformers.length === 0 ? (
           <div className="py-12 my-4 text-center border border-dashed border-border rounded-xl text-xs text-muted-foreground">
-            Sem dados no período
+            {tx("Sem dados no período", "No data for this period")}
           </div>
         ) : (
           <div className="divide-y divide-border">
@@ -81,7 +83,7 @@ export function TopPerformers({
                       {person.name}
                     </p>
                     <p className="text-xs tabular-nums text-muted-foreground mt-0.5">
-                      {person.deals} lançamentos
+                      {person.deals} {tx("lançamentos", "transactions")}
                     </p>
                   </div>
                 </div>
@@ -119,10 +121,10 @@ export function TopPerformers({
             <DialogHeader className="space-y-1 text-left">
               <div className="flex items-center justify-between gap-2">
                 <span className="px-2.5 py-0.5 rounded-full bg-accent/10 border border-accent/30 text-accent text-xs font-semibold">
-                  Ranking #{selectedPerformer.rank}
+                  {tx("Ranking", "Rank")} #{selectedPerformer.rank}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {selectedPerformer.deals} lançamentos auditados
+                  {selectedPerformer.deals} {tx("lançamentos auditados", "audited transactions")}
                 </span>
               </div>
               <DialogTitle className="text-lg font-semibold text-foreground leading-snug">
@@ -133,7 +135,9 @@ export function TopPerformers({
             {/* Banner de Total */}
             <div className="p-4 rounded-xl bg-secondary/40 flex items-center justify-between gap-4">
               <div>
-                <span className="text-xs text-muted-foreground block mb-0.5">Total Gasto Consolidado</span>
+                <span className="text-xs text-muted-foreground block mb-0.5">
+                  {tx("Total Gasto Consolidado", "Consolidated Total Spend")}
+                </span>
                 <span className="text-2xl sm:text-3xl font-bold tabular-nums text-foreground tracking-tight">
                   {selectedPerformer.revenue}
                 </span>
@@ -158,7 +162,7 @@ export function TopPerformers({
                 <span>
                   {selectedPerformer.change === "—"
                     ? "—"
-                    : `${selectedPerformer.change} vs. mês anterior`}
+                    : `${selectedPerformer.change} ${tx("vs. mês anterior", "vs. previous month")}`}
                 </span>
               </div>
             </div>
@@ -166,51 +170,55 @@ export function TopPerformers({
             {/* Lista Limpa com Largura Confortável */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-muted-foreground px-1 pb-1 border-b border-border">
-                <span className="font-medium">Lançamentos Recentes ({selectedPerformer.transactions?.length || 0})</span>
-                <span>Valor e Registro</span>
+                <span className="font-medium">
+                  {tx("Lançamentos Recentes", "Recent Transactions")} ({selectedPerformer.transactions?.length || 0})
+                </span>
+                <span>{tx("Valor e Registro", "Amount & Record")}</span>
               </div>
 
               <div className="max-h-72 overflow-y-auto divide-y divide-border/60 pr-1 space-y-1">
                 {selectedPerformer.transactions && selectedPerformer.transactions.length > 0 ? (
-                  selectedPerformer.transactions.map((tx: RecentDealItem, idx: number) => (
+                  selectedPerformer.transactions.map((item: RecentDealItem, idx: number) => (
                     <div
-                      key={`${tx.id ?? tx.company}-${idx}`}
+                      key={`${item.id ?? item.company}-${idx}`}
                       className="flex items-start justify-between gap-4 py-2.5 px-2 rounded-xl hover:bg-secondary/30 transition-colors"
                     >
                       <div className="min-w-0 flex-1 space-y-0.5">
-                        <p className="text-xs font-medium text-foreground leading-snug">{tx.company}</p>
+                        <p className="text-xs font-medium text-foreground leading-snug">{item.company}</p>
                         <p className="text-[11px] text-muted-foreground">
-                          {tx.date} • {tx.paymentMethod || "Não informado"}
+                          {item.date} • {item.paymentMethod || tx("Não informado", "Not specified")}
                         </p>
-                        {tx.notes && (
+                        {item.notes && (
                           <p className="text-[11px] text-muted-foreground/80 line-clamp-2 mt-0.5">
-                            {tx.notes}
+                            {item.notes}
                           </p>
                         )}
                       </div>
                       <div className="text-right shrink-0">
                         <span className="text-xs font-bold tabular-nums text-foreground">
-                          {tx.value}
+                          {item.value}
                         </span>
                       </div>
                     </div>
                   ))
                 ) : (
                   <div className="py-8 text-center text-xs text-muted-foreground">
-                    Sem dados no período
+                    {tx("Sem dados no período", "No data for this period")}
                   </div>
                 )}
               </div>
             </div>
 
             <DialogFooter className="flex items-center justify-between pt-2 border-t border-border/50">
-              <span className="text-xs text-muted-foreground">Dados consolidados via API REST</span>
+              <span className="text-xs text-muted-foreground">
+                {tx("Dados consolidados via API REST", "Consolidated data via REST API")}
+              </span>
               <DialogClose asChild>
                 <button
                   type="button"
                   className="min-h-10 px-5 py-2 rounded-lg bg-secondary text-xs font-medium text-foreground hover:bg-secondary/80 border border-input transition-colors"
                 >
-                  Fechar
+                  {tx("Fechar", "Close")}
                 </button>
               </DialogClose>
             </DialogFooter>

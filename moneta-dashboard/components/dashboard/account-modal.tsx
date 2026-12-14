@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { useCreateAccount, useUpdateAccount } from "@/hooks/use-moneta-api";
 import type { Account, AccountRequest } from "@/types/api";
+import { useLanguage } from "@/providers/language-provider";
 
 interface AccountModalProps {
   open: boolean;
@@ -29,6 +30,7 @@ function formatPhone(value: string): string {
 }
 
 export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModalProps) {
+  const { tx } = useLanguage();
   const [name, setName] = useState("");
   const [segment, setSegment] = useState("");
   const [tier, setTier] = useState("Principal");
@@ -76,18 +78,25 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
     setErrorMessage("");
 
     if (!name.trim()) {
-      setErrorMessage("O nome da conta é obrigatório.");
+      setErrorMessage(tx("O nome da conta é obrigatório.", "Account name is required."));
       return;
     }
 
     const balanceNum = parseFloat(openingBalance.replace(",", "."));
     if (isNaN(balanceNum) || balanceNum < 0) {
-      setErrorMessage("O saldo inicial deve ser um número válido maior ou igual a zero.");
+      setErrorMessage(
+        tx(
+          "O saldo inicial deve ser um número válido maior ou igual a zero.",
+          "Opening balance must be a valid number greater than or equal to zero."
+        )
+      );
       return;
     }
 
     if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
-      setErrorMessage("Por favor, informe um e-mail de contato válido.");
+      setErrorMessage(
+        tx("Por favor, informe um e-mail de contato válido.", "Please enter a valid contact email.")
+      );
       return;
     }
 
@@ -115,7 +124,12 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
       }
       onOpenChange(false);
     } catch {
-      setErrorMessage("Não foi possível salvar a conta. Confira os dados e tente novamente.");
+      setErrorMessage(
+        tx(
+          "Não foi possível salvar a conta. Confira os dados e tente novamente.",
+          "Could not save account. Check the fields and try again."
+        )
+      );
     }
   };
 
@@ -126,12 +140,18 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
       <DialogContent className="sm:max-w-lg bg-card border-input rounded-2xl shadow-xl">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold text-foreground">
-            {accountToEdit ? "Editar Conta" : "Nova Conta"}
+            {accountToEdit ? tx("Editar Conta", "Edit Account") : tx("Nova Conta", "New Account")}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             {accountToEdit
-              ? "Atualize as informações cadastrais da conta corporativa."
-              : "Preencha as informações cadastrais da conta corporativa."}
+              ? tx(
+                  "Atualize as informações cadastrais da conta corporativa.",
+                  "Update the corporate account registration details."
+                )
+              : tx(
+                  "Preencha as informações cadastrais da conta corporativa.",
+                  "Fill in the corporate account registration details."
+                )}
           </DialogDescription>
         </DialogHeader>
 
@@ -145,14 +165,14 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="col-span-2 space-y-1.5">
               <label htmlFor="acc-name" className="text-xs font-medium text-muted-foreground block">
-                Nome da Conta / Empresa *
+                {tx("Nome da Conta / Empresa *", "Account / Company Name *")}
               </label>
               <input
                 id="acc-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex: Horizonte Tecnologia Ltda"
+                placeholder={tx("Ex: Horizonte Tecnologia Ltda", "e.g. Horizonte Technology Ltd")}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                 required
               />
@@ -160,21 +180,21 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
 
             <div className="space-y-1.5">
               <label htmlFor="acc-segment" className="text-xs font-medium text-muted-foreground block">
-                Segmento
+                {tx("Segmento", "Segment")}
               </label>
               <input
                 id="acc-segment"
                 type="text"
                 value={segment}
                 onChange={(e) => setSegment(e.target.value)}
-                placeholder="Ex: SaaS & Tecnologia B2B"
+                placeholder={tx("Ex: SaaS & Tecnologia B2B", "e.g. B2B SaaS & Technology")}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
               />
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="acc-tier" className="text-xs font-medium text-muted-foreground block">
-                Nível (Tier) *
+                {tx("Nível (Tier) *", "Tier *")}
               </label>
               <select
                 id="acc-tier"
@@ -182,15 +202,21 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
                 onChange={(e) => setTier(e.target.value)}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150 cursor-pointer"
               >
-                <option value="Principal" className="bg-popover text-foreground">Principal</option>
-                <option value="Secundária" className="bg-popover text-foreground">Secundária</option>
-                <option value="Reserva" className="bg-popover text-foreground">Reserva</option>
+                <option value="Principal" className="bg-popover text-foreground">
+                  {tx("Principal", "Primary")}
+                </option>
+                <option value="Secundária" className="bg-popover text-foreground">
+                  {tx("Secundária", "Secondary")}
+                </option>
+                <option value="Reserva" className="bg-popover text-foreground">
+                  {tx("Reserva", "Reserve")}
+                </option>
               </select>
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="acc-city" className="text-xs font-medium text-muted-foreground block">
-                Cidade
+                {tx("Cidade", "City")}
               </label>
               <input
                 id="acc-city"
@@ -204,7 +230,7 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
 
             <div className="space-y-1.5">
               <label htmlFor="acc-uf" className="text-xs font-medium text-muted-foreground block">
-                UF (Estado)
+                {tx("UF (Estado)", "State (UF)")}
               </label>
               <input
                 id="acc-uf"
@@ -219,7 +245,7 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
 
             <div className="col-span-2 space-y-1.5">
               <label htmlFor="acc-balance" className="text-xs font-medium text-muted-foreground block">
-                Saldo Inicial (R$) *
+                {tx("Saldo Inicial (R$) *", "Opening Balance (R$) *")}
               </label>
               <input
                 id="acc-balance"
@@ -236,19 +262,19 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
 
           <div className="pt-2 border-t border-border/60">
             <h3 className="text-xs font-medium text-muted-foreground mb-3">
-              Contato Principal (Unificado)
+              {tx("Contato Principal (Unificado)", "Primary Contact (Unified)")}
             </h3>
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <label htmlFor="acc-contact-name" className="text-xs font-medium text-muted-foreground block">
-                  Nome do Responsável / Cargo
+                  {tx("Nome do Responsável / Cargo", "Contact Name / Role")}
                 </label>
                 <input
                   id="acc-contact-name"
                   type="text"
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
-                  placeholder="Ex: Diretoria Financeira"
+                  placeholder={tx("Ex: Diretoria Financeira", "e.g. Finance Department")}
                   className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                 />
               </div>
@@ -256,21 +282,21 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <label htmlFor="acc-contact-email" className="text-xs font-medium text-muted-foreground block">
-                    E-mail
+                    {tx("E-mail", "Email")}
                   </label>
                   <input
                     id="acc-contact-email"
                     type="email"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    placeholder="financeiro@empresa.com"
+                    placeholder={tx("financeiro@empresa.com", "finance@company.com")}
                     className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <label htmlFor="acc-contact-phone" className="text-xs font-medium text-muted-foreground block">
-                    Telefone
+                    {tx("Telefone", "Phone")}
                   </label>
                   <input
                     id="acc-contact-phone"
@@ -292,14 +318,18 @@ export function AccountModal({ open, onOpenChange, accountToEdit }: AccountModal
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              Cancelar
+              {tx("Cancelar", "Cancel")}
             </button>
             <button
               type="submit"
               className="min-h-11 sm:min-h-9 px-4 py-2 rounded-lg bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-semibold transition-colors duration-150 cursor-pointer"
               disabled={isPending}
             >
-              {isPending ? "Salvando..." : accountToEdit ? "Salvar Alterações" : "Criar Conta"}
+              {isPending
+                ? tx("Salvando...", "Saving...")
+                : accountToEdit
+                ? tx("Salvar Alterações", "Save Changes")
+                : tx("Criar Conta", "Create Account")}
             </button>
           </DialogFooter>
         </form>

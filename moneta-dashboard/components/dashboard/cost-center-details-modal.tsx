@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { useTransactions } from "@/hooks/use-moneta-api";
 import type { CostCenter } from "@/types/api";
+import { useLanguage } from "@/providers/language-provider";
+import { formatIsoDate, formatMoney, translateKnownEnum } from "@/lib/i18n";
 
 interface CostCenterDetailsModalProps {
   open: boolean;
@@ -30,6 +32,7 @@ export function CostCenterDetailsModal({
   costCenter,
   onEdit,
 }: CostCenterDetailsModalProps) {
+  const { locale, tx } = useLanguage();
   const { data: transactions = [], isLoading: isLoadingTransactions } = useTransactions(
     { categoryId: costCenter?.categoryId },
     Boolean(costCenter)
@@ -53,10 +56,10 @@ export function CostCenterDetailsModal({
             </div>
             <div className="flex items-center gap-2 mt-1">
               <Badge variant="outline" className="text-xs font-medium rounded-lg border-border">
-                {costCenter.kind || "Geral"}
+                {translateKnownEnum(costCenter.kind || "Geral", locale)}
               </Badge>
               <span className="text-xs font-medium text-muted-foreground">
-                Teto Mensal: R$ {costCenter.ceiling.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                {tx("Teto Mensal:", "Monthly Ceiling:")} {formatMoney(costCenter.ceiling, locale)}
               </span>
             </div>
           </div>
@@ -69,7 +72,7 @@ export function CostCenterDetailsModal({
             }}
           >
             <EditIcon data-icon="inline-start" strokeWidth={1.5} />
-            Editar Perfil
+            {tx("Editar Perfil", "Edit Profile")}
           </Button>
         </DialogHeader>
 
@@ -80,11 +83,16 @@ export function CostCenterDetailsModal({
               <AlertCircleIcon className="w-5 h-5 text-destructive shrink-0" strokeWidth={1.5} />
               <div>
                 <p className="text-xs font-semibold text-destructive">
-                  Alerta Crítico: Teto Orçamentário Estourado ({costCenter.usagePct}%)
+                  {tx(
+                    `Alerta Crítico: Teto Orçamentário Estourado (${costCenter.usagePct}%)`,
+                    `Critical Alert: Budget Ceiling Exceeded (${costCenter.usagePct}%)`
+                  )}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Os gastos reais superaram o limite estipulado em R${" "}
-                  {(costCenter.spent - costCenter.ceiling).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}.
+                  {tx(
+                    `Os gastos reais superaram o limite estipulado em ${formatMoney(costCenter.spent - costCenter.ceiling, locale)}.`,
+                    `Actual spend exceeded the defined ceiling by ${formatMoney(costCenter.spent - costCenter.ceiling, locale)}.`
+                  )}
                 </p>
               </div>
             </div>
@@ -93,10 +101,16 @@ export function CostCenterDetailsModal({
               <AlertTriangleIcon className="w-5 h-5 text-warning shrink-0" strokeWidth={1.5} />
               <div>
                 <p className="text-xs font-semibold text-warning">
-                  Alerta de Atenção: Próximo ao Teto ({costCenter.usagePct}%)
+                  {tx(
+                    `Alerta de Atenção: Próximo ao Teto (${costCenter.usagePct}%)`,
+                    `Warning Alert: Near Budget Ceiling (${costCenter.usagePct}%)`
+                  )}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  O centro de custo ultrapassou a marca de 80% do limite orçamentário.
+                  {tx(
+                    "O centro de custo ultrapassou a marca de 80% do limite orçamentário.",
+                    "This cost center has exceeded 80% of its budget ceiling."
+                  )}
                 </p>
               </div>
             </div>
@@ -105,11 +119,16 @@ export function CostCenterDetailsModal({
               <CheckCircle2Icon className="w-5 h-5 text-accent shrink-0" strokeWidth={1.5} />
               <div>
                 <p className="text-xs font-semibold text-accent">
-                  Operação Regular ({costCenter.usagePct}% utilizado)
+                  {tx(
+                    `Operação Regular (${costCenter.usagePct}% utilizado)`,
+                    `Healthy Operation (${costCenter.usagePct}% used)`
+                  )}
                 </p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Saldo orçamentário disponível: R${" "}
-                  {(costCenter.ceiling - costCenter.spent).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}.
+                  {tx(
+                    `Saldo orçamentário disponível: ${formatMoney(costCenter.ceiling - costCenter.spent, locale)}.`,
+                    `Available budget balance: ${formatMoney(costCenter.ceiling - costCenter.spent, locale)}.`
+                  )}
                 </p>
               </div>
             </div>
@@ -118,21 +137,27 @@ export function CostCenterDetailsModal({
           {/* Cards de Métricas */}
           <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-secondary/30 text-center text-xs">
             <div className="space-y-0.5">
-              <span className="text-muted-foreground block text-[11px]">Gasto Real</span>
+              <span className="text-muted-foreground block text-[11px]">
+                {tx("Gasto Real", "Actual Spend")}
+              </span>
               <span className="font-bold text-foreground text-sm tabular-nums">
-                R$ {costCenter.spent.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                {formatMoney(costCenter.spent, locale)}
               </span>
             </div>
             <div className="space-y-0.5 border-x border-border/50">
-              <span className="text-muted-foreground block text-[11px]">Teto Mensal</span>
+              <span className="text-muted-foreground block text-[11px]">
+                {tx("Teto Mensal", "Monthly Ceiling")}
+              </span>
               <span className="font-bold text-muted-foreground text-sm tabular-nums">
-                R$ {costCenter.ceiling.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                {formatMoney(costCenter.ceiling, locale)}
               </span>
             </div>
             <div className="space-y-0.5">
-              <span className="text-muted-foreground block text-[11px]">Lançamentos</span>
+              <span className="text-muted-foreground block text-[11px]">
+                {tx("Lançamentos", "Transactions")}
+              </span>
               <span className="font-bold text-chart-1 text-sm tabular-nums">
-                {costCenter.count} registros
+                {costCenter.count} {tx("registros", "records")}
               </span>
             </div>
           </div>
@@ -140,39 +165,44 @@ export function CostCenterDetailsModal({
           {/* Liderança / Responsável do Centro */}
           <div className="pt-3 border-t border-border/60">
             <h3 className="text-xs font-semibold text-foreground mb-1">
-              Liderança / Responsável do Centro
+              {tx("Liderança / Responsável do Centro", "Cost Center Lead / Owner")}
             </h3>
             <p className="text-sm font-medium text-foreground">
-              {costCenter.contact?.name || "Responsável não atribuído"}
+              {costCenter.contact?.name || tx("Responsável não atribuído", "No owner assigned")}
             </p>
           </div>
 
           {/* Lançamentos Recentes no Centro de Custo */}
           <div className="pt-2">
             <h3 className="text-xs font-semibold text-foreground mb-2">
-              Lançamentos Vinculados no Período
+              {tx("Lançamentos Vinculados no Período", "Linked Transactions in Period")}
             </h3>
             {isLoadingTransactions ? (
               <p className="text-xs font-medium text-muted-foreground py-4 text-center">
-                Carregando lançamentos...
+                {tx("Carregando lançamentos...", "Loading transactions...")}
               </p>
             ) : transactions.length === 0 ? (
               <p className="text-xs font-medium text-muted-foreground py-4 text-center border border-dashed border-border rounded-lg">
-                Nenhum lançamento registrado nesta categoria.
+                {tx(
+                  "Nenhum lançamento registrado nesta categoria.",
+                  "No transactions recorded in this category."
+                )}
               </p>
             ) : (
               <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                {transactions.map((tx) => (
+                {transactions.map((item) => (
                   <div
-                    key={tx.id}
+                    key={item.id}
                     className="p-2.5 bg-secondary/20 rounded-lg flex items-center justify-between text-xs"
                   >
                     <div>
-                      <p className="font-medium text-foreground">{tx.description}</p>
-                      <p className="text-muted-foreground text-xs">{tx.date}</p>
+                      <p className="font-medium text-foreground">{item.description}</p>
+                      <p className="text-muted-foreground text-xs">
+                        {formatIsoDate(item.date, locale)}
+                      </p>
                     </div>
                     <span className="font-semibold text-foreground tabular-nums">
-                      R$ {tx.amount.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                      {formatMoney(item.amount, locale)}
                     </span>
                   </div>
                 ))}

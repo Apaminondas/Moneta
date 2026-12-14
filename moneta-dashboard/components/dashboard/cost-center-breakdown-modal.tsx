@@ -16,6 +16,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { BudgetResponse, CostCenter } from "@/types/api";
+import { useLanguage } from "@/providers/language-provider";
+import { formatMoney, translateKnownEnum } from "@/lib/i18n";
 
 interface CostCenterBreakdownModalProps {
   open: boolean;
@@ -30,23 +32,43 @@ export function CostCenterBreakdownModal({
   metricType,
   budget,
 }: CostCenterBreakdownModalProps) {
+  const { locale, tx } = useLanguage();
+
   if (!metricType) return null;
 
   const metricTitles: Record<string, { title: string; subtitle: string; formula: string }> = {
     spend: {
-      title: "Detalhamento: Gasto Consolidado",
-      subtitle: `R$ ${(budget?.consolidatedSpend ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} total consolidado no período`,
-      formula: "Gasto Consolidado = ∑(despesas de todas as categorias/centros de custo no período).",
+      title: tx("Detalhamento: Gasto Consolidado", "Breakdown: Consolidated Spend"),
+      subtitle: tx(
+        `${formatMoney(budget?.consolidatedSpend ?? 0, locale)} total consolidado no período`,
+        `${formatMoney(budget?.consolidatedSpend ?? 0, locale)} consolidated total in period`
+      ),
+      formula: tx(
+        "Gasto Consolidado = ∑(despesas de todas as categorias/centros de custo no período).",
+        "Consolidated Spend = ∑(expenses across all categories/cost centers in the period)."
+      ),
     },
     transactions: {
-      title: "Detalhamento: Total de Lançamentos",
-      subtitle: `${budget?.transactionCount ?? 0} lançamentos de despesa computados`,
-      formula: "Total de Lançamentos = ∑(contagem de despesas registradas no período).",
+      title: tx("Detalhamento: Total de Lançamentos", "Breakdown: Total Transactions"),
+      subtitle: tx(
+        `${budget?.transactionCount ?? 0} lançamentos de despesa computados`,
+        `${budget?.transactionCount ?? 0} expense transactions recorded`
+      ),
+      formula: tx(
+        "Total de Lançamentos = ∑(contagem de despesas registradas no período).",
+        "Total Transactions = ∑(count of expenses recorded in the period)."
+      ),
     },
     adherence: {
-      title: "Detalhamento: Aderência Média ao Teto",
-      subtitle: `${budget?.avgCeilingAdherence ?? 0}% média de utilização dos tetos orçamentários`,
-      formula: "Aderência Média = média(gasto_real / teto_mensal * 100) para centros com teto > 0.",
+      title: tx("Detalhamento: Aderência Média ao Teto", "Breakdown: Average Ceiling Adherence"),
+      subtitle: tx(
+        `${budget?.avgCeilingAdherence ?? 0}% média de utilização dos tetos orçamentários`,
+        `${budget?.avgCeilingAdherence ?? 0}% average budget ceiling utilization`
+      ),
+      formula: tx(
+        "Aderência Média = média(gasto_real / teto_mensal * 100) para centros com teto > 0.",
+        "Average Adherence = avg(actual_spend / monthly_ceiling * 100) for centers with ceiling > 0."
+      ),
     },
   };
 
@@ -65,7 +87,9 @@ export function CostCenterBreakdownModal({
 
         {/* Banner de Metodologia e Fórmula */}
         <div className="p-3 rounded-lg bg-secondary/30 text-xs text-muted-foreground space-y-1">
-          <p className="font-semibold text-foreground">Fórmula e Metodologia:</p>
+          <p className="font-semibold text-foreground">
+            {tx("Fórmula e Metodologia:", "Formula & Methodology:")}
+          </p>
           <p className="text-xs">{current?.formula}</p>
         </div>
 
@@ -74,18 +98,28 @@ export function CostCenterBreakdownModal({
           <Table>
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
-                <TableHead className="text-xs font-medium text-muted-foreground">Centro de Custo</TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground">Tipo</TableHead>
-                <TableHead className="text-right text-xs font-medium text-muted-foreground">Gasto Real</TableHead>
-                <TableHead className="text-right text-xs font-medium text-muted-foreground">Teto Mensal</TableHead>
-                <TableHead className="text-right text-xs font-medium text-muted-foreground">Uso (%)</TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">
+                  {tx("Centro de Custo", "Cost Center")}
+                </TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">
+                  {tx("Tipo", "Type")}
+                </TableHead>
+                <TableHead className="text-right text-xs font-medium text-muted-foreground">
+                  {tx("Gasto Real", "Actual Spend")}
+                </TableHead>
+                <TableHead className="text-right text-xs font-medium text-muted-foreground">
+                  {tx("Teto Mensal", "Monthly Ceiling")}
+                </TableHead>
+                <TableHead className="text-right text-xs font-medium text-muted-foreground">
+                  {tx("Uso (%)", "Usage (%)")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {costCenters.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-6 text-xs font-medium text-muted-foreground">
-                    Nenhum centro de custo encontrado.
+                    {tx("Nenhum centro de custo encontrado.", "No cost centers found.")}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -96,14 +130,14 @@ export function CostCenterBreakdownModal({
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="text-xs font-medium rounded-lg border-border">
-                        {cc.kind || "Geral"}
+                        {translateKnownEnum(cc.kind || "Geral", locale)}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right text-foreground font-semibold tabular-nums text-xs sm:text-sm">
-                      R$ {cc.spent.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                      {formatMoney(cc.spent, locale)}
                     </TableCell>
                     <TableCell className="text-right text-muted-foreground tabular-nums text-xs sm:text-sm">
-                      R$ {cc.ceiling.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                      {formatMoney(cc.ceiling, locale)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums text-xs sm:text-sm">
                       <span

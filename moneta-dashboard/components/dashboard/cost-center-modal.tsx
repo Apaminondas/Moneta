@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { useUpdateCostCenter } from "@/hooks/use-moneta-api";
 import type { CostCenter, CostCenterUpdateRequest } from "@/types/api";
+import { useLanguage } from "@/providers/language-provider";
 
 interface CostCenterModalProps {
   open: boolean;
@@ -19,22 +20,23 @@ interface CostCenterModalProps {
 }
 
 const colorTokenOptions = [
-  { value: "chart-1", label: "Âmbar (chart-1)" },
-  { value: "chart-2", label: "Verde (chart-2)" },
-  { value: "chart-3", label: "Vermelho Suave (chart-3)" },
-  { value: "chart-4", label: "Azul Acinzentado (chart-4)" },
-  { value: "chart-5", label: "Cinza Claro (chart-5)" },
+  { value: "chart-1", labelPt: "Âmbar (chart-1)", labelEn: "Amber (chart-1)" },
+  { value: "chart-2", labelPt: "Verde (chart-2)", labelEn: "Green (chart-2)" },
+  { value: "chart-3", labelPt: "Vermelho Suave (chart-3)", labelEn: "Soft Red (chart-3)" },
+  { value: "chart-4", labelPt: "Azul Acinzentado (chart-4)", labelEn: "Slate Blue (chart-4)" },
+  { value: "chart-5", labelPt: "Cinza Claro (chart-5)", labelEn: "Light Gray (chart-5)" },
 ];
 
 const kindOptions = [
-  { value: "FIXED", label: "Custo Fixo" },
-  { value: "VARIABLE", label: "Custo Variável" },
-  { value: "INVESTMENT", label: "Investimento" },
-  { value: "SERVICE", label: "Serviço Especializado" },
-  { value: "SUBSCRIPTION", label: "Assinaturas & SaaS" },
+  { value: "FIXED", labelPt: "Custo Fixo", labelEn: "Fixed Cost" },
+  { value: "VARIABLE", labelPt: "Custo Variável", labelEn: "Variable Cost" },
+  { value: "INVESTMENT", labelPt: "Investimento", labelEn: "Investment" },
+  { value: "SERVICE", labelPt: "Serviço Especializado", labelEn: "Specialized Service" },
+  { value: "SUBSCRIPTION", labelPt: "Assinaturas & SaaS", labelEn: "Subscriptions & SaaS" },
 ];
 
 export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterModalProps) {
+  const { tx } = useLanguage();
   const [name, setName] = useState("");
   const [kind, setKind] = useState("VARIABLE");
   const [colorToken, setColorToken] = useState("chart-1");
@@ -65,13 +67,20 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
     setErrorMessage("");
 
     if (!name.trim()) {
-      setErrorMessage("O nome do centro de custo é obrigatório.");
+      setErrorMessage(
+        tx("O nome do centro de custo é obrigatório.", "Cost center name is required.")
+      );
       return;
     }
 
     const ceilingNum = parseFloat(ceiling.replace(",", "."));
     if (isNaN(ceilingNum) || ceilingNum < 0) {
-      setErrorMessage("O teto mensal deve ser um valor maior ou igual a zero.");
+      setErrorMessage(
+        tx(
+          "O teto mensal deve ser um valor maior ou igual a zero.",
+          "Monthly ceiling must be greater than or equal to zero."
+        )
+      );
       return;
     }
 
@@ -96,7 +105,12 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
       });
       onOpenChange(false);
     } catch {
-      setErrorMessage("Não foi possível salvar o centro de custo. Confira os dados e tente novamente.");
+      setErrorMessage(
+        tx(
+          "Não foi possível salvar o centro de custo. Confira os dados e tente novamente.",
+          "Could not save cost center. Check the fields and try again."
+        )
+      );
     }
   };
 
@@ -107,10 +121,13 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
       <DialogContent className="sm:max-w-lg bg-card border-input rounded-2xl shadow-xl">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold text-foreground">
-            Editar Perfil do Centro de Custo
+            {tx("Editar Perfil do Centro de Custo", "Edit Cost Center Profile")}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Ajuste as definições de orçamento e responsabilidade deste departamento.
+            {tx(
+              "Ajuste as definições de orçamento e responsabilidade deste departamento.",
+              "Adjust budget settings and ownership for this department."
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -124,14 +141,14 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="col-span-2 space-y-1.5">
               <label htmlFor="cc-name" className="text-xs font-medium text-muted-foreground block">
-                Nome do Centro de Custo *
+                {tx("Nome do Centro de Custo *", "Cost Center Name *")}
               </label>
               <input
                 id="cc-name"
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ex: Infraestrutura Cloud"
+                placeholder={tx("Ex: Infraestrutura Cloud", "e.g. Cloud Infrastructure")}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                 required
               />
@@ -139,7 +156,7 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
 
             <div className="space-y-1.5">
               <label htmlFor="cc-kind" className="text-xs font-medium text-muted-foreground block">
-                Tipo / Natureza *
+                {tx("Tipo / Natureza *", "Type / Nature *")}
               </label>
               <select
                 id="cc-kind"
@@ -149,7 +166,7 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
               >
                 {kindOptions.map((opt) => (
                   <option key={opt.value} value={opt.value} className="bg-popover text-foreground">
-                    {opt.label}
+                    {tx(opt.labelPt, opt.labelEn)}
                   </option>
                 ))}
               </select>
@@ -157,7 +174,7 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
 
             <div className="space-y-1.5">
               <label htmlFor="cc-color" className="text-xs font-medium text-muted-foreground block">
-                Cor Semântica *
+                {tx("Cor Semântica *", "Semantic Color *")}
               </label>
               <select
                 id="cc-color"
@@ -167,7 +184,7 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
               >
                 {colorTokenOptions.map((opt) => (
                   <option key={opt.value} value={opt.value} className="bg-popover text-foreground">
-                    {opt.label}
+                    {tx(opt.labelPt, opt.labelEn)}
                   </option>
                 ))}
               </select>
@@ -175,7 +192,7 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
 
             <div className="col-span-2 space-y-1.5">
               <label htmlFor="cc-ceiling" className="text-xs font-medium text-muted-foreground block">
-                Teto Orçamentário Mensal (R$) *
+                {tx("Teto Orçamentário Mensal (R$) *", "Monthly Budget Ceiling (R$) *")}
               </label>
               <input
                 id="cc-ceiling"
@@ -184,7 +201,7 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
                 min="0"
                 value={ceiling}
                 onChange={(e) => setCeiling(e.target.value)}
-                placeholder="Ex: 5000.00"
+                placeholder={tx("Ex: 5000.00", "e.g. 5000.00")}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                 required
               />
@@ -193,18 +210,18 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
 
           <div className="pt-2 border-t border-border/60">
             <h3 className="text-xs font-medium text-muted-foreground mb-3">
-              Responsabilidade Orçamentária
+              {tx("Responsabilidade Orçamentária", "Budget Ownership")}
             </h3>
             <div className="space-y-1.5">
               <label htmlFor="cc-contact-name" className="text-xs font-medium text-muted-foreground block">
-                Nome do Responsável / Liderança
+                {tx("Nome do Responsável / Liderança", "Owner / Lead Name")}
               </label>
               <input
                 id="cc-contact-name"
                 type="text"
                 value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
-                placeholder="Ex: Gerência de Infra / DevOps"
+                placeholder={tx("Ex: Gerência de Infra / DevOps", "e.g. Infra / DevOps Management")}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
               />
             </div>
@@ -217,14 +234,16 @@ export function CostCenterModal({ open, onOpenChange, costCenter }: CostCenterMo
               onClick={() => onOpenChange(false)}
               disabled={isPending}
             >
-              Cancelar
+              {tx("Cancelar", "Cancel")}
             </button>
             <button
               type="submit"
               className="min-h-11 sm:min-h-9 px-4 py-2 rounded-lg bg-accent hover:bg-accent/90 text-accent-foreground text-xs font-semibold transition-colors duration-150 cursor-pointer"
               disabled={isPending}
             >
-              {isPending ? "Salvando..." : "Salvar Centro de Custo"}
+              {isPending
+                ? tx("Salvando...", "Saving...")
+                : tx("Salvar Centro de Custo", "Save Cost Center")}
             </button>
           </DialogFooter>
         </form>

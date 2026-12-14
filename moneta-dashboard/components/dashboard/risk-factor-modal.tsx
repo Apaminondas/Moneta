@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { AlertTriangleIcon, CheckIcon, Loader2Icon } from "lucide-react";
 import { useCategories, useCreateManualRisk } from "@/hooks/use-moneta-api";
+import { useLanguage } from "@/providers/language-provider";
 
 interface RiskFactorModalProps {
   open: boolean;
@@ -26,6 +27,7 @@ interface RiskFactorModalProps {
 }
 
 export function RiskFactorModal({ open, onOpenChange }: RiskFactorModalProps) {
+  const { tx } = useLanguage();
   const { data: categories } = useCategories();
   const createMutation = useCreateManualRisk();
 
@@ -81,22 +83,30 @@ export function RiskFactorModal({ open, onOpenChange }: RiskFactorModalProps) {
         <DialogHeader>
           <DialogTitle className="text-base font-semibold text-foreground tracking-tight flex items-center gap-2">
             <AlertTriangleIcon className="h-4 w-4 text-accent" strokeWidth={1.5} />
-            Novo Fator de Risco Manual
+            {tx("Novo Fator de Risco Manual", "New Manual Risk Factor")}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Adicione uma variável de risco operacional ou financeiro identificado pela gestão.
+            {tx(
+              "Adicione uma variável de risco operacional ou financeiro identificado pela gestão.",
+              "Add an operational or financial risk factor identified by management."
+            )}
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-3.5 pt-2">
           {/* Título */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Título do Risco *</label>
+            <label className="text-xs font-medium text-muted-foreground">
+              {tx("Título do Risco *", "Risk Title *")}
+            </label>
             <Input
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ex: Volatilidade Câmbio Dólar (AWS e SaaS)"
+              placeholder={tx(
+                "Ex: Volatilidade Câmbio Dólar (AWS e SaaS)",
+                "e.g. USD Exchange Rate Volatility (AWS & SaaS)"
+              )}
               className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
             />
           </div>
@@ -104,14 +114,16 @@ export function RiskFactorModal({ open, onOpenChange }: RiskFactorModalProps) {
           {/* Categoria e Severidade */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Centro / Categoria *</label>
+              <label className="text-xs font-medium text-muted-foreground">
+                {tx("Centro / Categoria *", "Cost Center / Category *")}
+              </label>
               <Select value={category} onValueChange={setCategory}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Categoria" />
+                  <SelectValue placeholder={tx("Categoria", "Category")} />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border rounded-lg text-foreground">
                   <SelectItem value="Geral" className="text-xs">
-                    Geral
+                    {tx("Geral", "General")}
                   </SelectItem>
                   {categories?.map((cat) => (
                     <SelectItem key={cat.id} value={cat.name} className="text-xs">
@@ -123,20 +135,22 @@ export function RiskFactorModal({ open, onOpenChange }: RiskFactorModalProps) {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Severidade *</label>
+              <label className="text-xs font-medium text-muted-foreground">
+                {tx("Severidade *", "Severity *")}
+              </label>
               <Select value={severity} onValueChange={setSeverity}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Severidade" />
+                  <SelectValue placeholder={tx("Severidade", "Severity")} />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border rounded-lg text-foreground">
                   <SelectItem value="high" className="text-xs text-destructive">
-                    Alta
+                    {tx("Alta", "High")}
                   </SelectItem>
                   <SelectItem value="medium" className="text-xs text-warning">
-                    Média
+                    {tx("Média", "Medium")}
                   </SelectItem>
                   <SelectItem value="low" className="text-xs text-chart-1">
-                    Baixa
+                    {tx("Baixa", "Low")}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -145,7 +159,9 @@ export function RiskFactorModal({ open, onOpenChange }: RiskFactorModalProps) {
 
           {/* Valor Estimado em Risco */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Impacto Estimado (R$) *</label>
+            <label className="text-xs font-medium text-muted-foreground">
+              {tx("Impacto Estimado (R$) *", "Estimated Impact (R$) *")}
+            </label>
             <Input
               type="number"
               step="0.01"
@@ -153,7 +169,7 @@ export function RiskFactorModal({ open, onOpenChange }: RiskFactorModalProps) {
               min="0.01"
               value={estimatedAmount}
               onChange={(e) => setEstimatedAmount(e.target.value)}
-              placeholder="Ex: 5000.00"
+              placeholder={tx("Ex: 5000.00", "e.g. 5000.00")}
               className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs tabular-nums text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
             />
           </div>
@@ -161,25 +177,36 @@ export function RiskFactorModal({ open, onOpenChange }: RiskFactorModalProps) {
           {/* Itens / Contratos Relacionados */}
           <div className="space-y-1">
             <label className="text-xs font-medium text-muted-foreground">
-              Contratos / Itens Relacionados (separados por vírgula)
+              {tx(
+                "Contratos / Itens Relacionados (separados por vírgula)",
+                "Related Contracts / Items (comma-separated)"
+              )}
             </label>
             <Input
               value={relatedDealsInput}
               onChange={(e) => setRelatedDealsInput(e.target.value)}
-              placeholder="Ex: AWS Cloud, Aluguel Sede, Oracle"
+              placeholder={tx(
+                "Ex: AWS Cloud, Aluguel Sede, Oracle",
+                "e.g. AWS Cloud, HQ Lease, Oracle"
+              )}
               className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
             />
           </div>
 
           {/* Descrição */}
           <div className="space-y-1">
-            <label className="text-xs font-medium text-muted-foreground">Descrição do Risco *</label>
+            <label className="text-xs font-medium text-muted-foreground">
+              {tx("Descrição do Risco *", "Risk Description *")}
+            </label>
             <Textarea
               required
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Descreva as causas e os impactos esperados na saúde financeira..."
+              placeholder={tx(
+                "Descreva as causas e os impactos esperados na saúde financeira...",
+                "Describe the root causes and expected impact on financial health..."
+              )}
               className="w-full rounded-lg bg-secondary/40 border border-input text-foreground text-xs p-3 placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150 resize-none"
             />
           </div>
@@ -191,7 +218,7 @@ export function RiskFactorModal({ open, onOpenChange }: RiskFactorModalProps) {
               className="min-h-11 sm:min-h-9 px-4 rounded-lg border border-input bg-secondary text-xs font-medium text-foreground hover:bg-secondary/80 transition-colors duration-150 cursor-pointer"
               onClick={() => onOpenChange(false)}
             >
-              Cancelar
+              {tx("Cancelar", "Cancel")}
             </button>
             <button
               type="submit"
@@ -201,17 +228,17 @@ export function RiskFactorModal({ open, onOpenChange }: RiskFactorModalProps) {
               {createMutation.isPending ? (
                 <>
                   <Loader2Icon data-icon="inline-start" className="animate-spin" strokeWidth={1.5} />
-                  Salvando...
+                  {tx("Salvando...", "Saving...")}
                 </>
               ) : savedSuccess ? (
                 <>
                   <CheckIcon data-icon="inline-start" strokeWidth={1.5} />
-                  Risco Cadastrado!
+                  {tx("Risco Cadastrado!", "Risk Registered!")}
                 </>
               ) : (
                 <>
                   <AlertTriangleIcon data-icon="inline-start" strokeWidth={1.5} />
-                  Cadastrar Risco
+                  {tx("Cadastrar Risco", "Register Risk")}
                 </>
               )}
             </button>

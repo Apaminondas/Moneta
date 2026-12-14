@@ -16,6 +16,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { AccountSummary, Account } from "@/types/api";
+import { useLanguage } from "@/providers/language-provider";
+import { formatMoney, translateKnownEnum } from "@/lib/i18n";
 
 interface AccountBreakdownModalProps {
   open: boolean;
@@ -32,28 +34,54 @@ export function AccountBreakdownModal({
   summary,
   accounts = [],
 }: AccountBreakdownModalProps) {
+  const { locale, tx } = useLanguage();
+
   if (!metricType) return null;
 
   const metricTitles: Record<string, { title: string; subtitle: string; formula: string }> = {
     total: {
-      title: "Detalhamento: Total de Contas",
-      subtitle: `${summary?.totalAccounts ?? accounts.length} contas ativas cadastradas no sistema`,
-      formula: "Total de Contas = contagem de registros em 'accounts' com 'archived_at IS NULL'.",
+      title: tx("Detalhamento: Total de Contas", "Breakdown: Total Accounts"),
+      subtitle: tx(
+        `${summary?.totalAccounts ?? accounts.length} contas ativas cadastradas no sistema`,
+        `${summary?.totalAccounts ?? accounts.length} active accounts registered in the system`
+      ),
+      formula: tx(
+        "Total de Contas = contagem de registros em 'accounts' com 'archived_at IS NULL'.",
+        "Total Accounts = count of records in 'accounts' where 'archived_at IS NULL'."
+      ),
     },
     balance: {
-      title: "Detalhamento: Saldo Acumulado",
-      subtitle: `R$ ${(summary?.accumulatedBalance ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })} consolidado`,
-      formula: "Saldo Acumulado = ∑(saldo_inicial + receitas_vinculadas - despesas_vinculadas).",
+      title: tx("Detalhamento: Saldo Acumulado", "Breakdown: Accumulated Balance"),
+      subtitle: tx(
+        `${formatMoney(summary?.accumulatedBalance ?? 0, locale)} consolidado`,
+        `${formatMoney(summary?.accumulatedBalance ?? 0, locale)} consolidated`
+      ),
+      formula: tx(
+        "Saldo Acumulado = ∑(saldo_inicial + receitas_vinculadas - despesas_vinculadas).",
+        "Accumulated Balance = ∑(opening_balance + linked_income - linked_expenses)."
+      ),
     },
     regularity: {
-      title: "Detalhamento: Índice de Regularidade",
-      subtitle: `${summary?.regularityIndex ?? 0}% média de pontualidade e movimentação`,
-      formula: "Índice de Regularidade = média ponderada baseada no recuo da última transação (dias) e frequência de operações.",
+      title: tx("Detalhamento: Índice de Regularidade", "Breakdown: Regularity Index"),
+      subtitle: tx(
+        `${summary?.regularityIndex ?? 0}% média de pontualidade e movimentação`,
+        `${summary?.regularityIndex ?? 0}% average punctuality and activity`
+      ),
+      formula: tx(
+        "Índice de Regularidade = média ponderada baseada no recuo da última transação (dias) e frequência de operações.",
+        "Regularity Index = weighted average based on days since last transaction and operation frequency."
+      ),
     },
     transactions: {
-      title: "Detalhamento: Lançamentos Ativos",
-      subtitle: `${summary?.activeTransactions ?? 0} lançamentos vinculados às contas`,
-      formula: "Lançamentos Ativos = contagem de transações com 'account_id' associado à respectiva conta.",
+      title: tx("Detalhamento: Lançamentos Ativos", "Breakdown: Active Transactions"),
+      subtitle: tx(
+        `${summary?.activeTransactions ?? 0} lançamentos vinculados às contas`,
+        `${summary?.activeTransactions ?? 0} transactions linked to accounts`
+      ),
+      formula: tx(
+        "Lançamentos Ativos = contagem de transações com 'account_id' associado à respectiva conta.",
+        "Active Transactions = count of transactions with 'account_id' linked to the respective account."
+      ),
     },
   };
 
@@ -71,7 +99,9 @@ export function AccountBreakdownModal({
 
         {/* Banner com a Fórmula Determinística */}
         <div className="p-3 rounded-lg bg-secondary/30 text-xs text-muted-foreground space-y-1">
-          <p className="font-semibold text-foreground">Fórmula e Metodologia:</p>
+          <p className="font-semibold text-foreground">
+            {tx("Fórmula e Metodologia:", "Formula & Methodology:")}
+          </p>
           <p className="">{current?.formula}</p>
         </div>
 
@@ -80,19 +110,28 @@ export function AccountBreakdownModal({
           <Table>
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
-                <TableHead className="text-foreground">Conta / Beneficiário</TableHead>
-                <TableHead className="text-foreground">Nível</TableHead>
-                <TableHead className="text-right text-foreground">
-                  {metricType === "transactions" ? "Lançamentos" : "Saldo / Movimento"}
+                <TableHead className="text-foreground">
+                  {tx("Conta / Beneficiário", "Account / Beneficiary")}
                 </TableHead>
-                <TableHead className="text-right text-foreground">Regularidade</TableHead>
+                <TableHead className="text-foreground">{tx("Nível", "Tier")}</TableHead>
+                <TableHead className="text-right text-foreground">
+                  {metricType === "transactions"
+                    ? tx("Lançamentos", "Transactions")
+                    : tx("Saldo / Movimento", "Balance / Activity")}
+                </TableHead>
+                <TableHead className="text-right text-foreground">
+                  {tx("Regularidade", "Regularity")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {accounts.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={4} className="text-center py-6 text-muted-foreground">
-                    Nenhuma conta cadastrada para compor o índice.
+                    {tx(
+                      "Nenhuma conta cadastrada para compor o índice.",
+                      "No accounts registered to compose this metric."
+                    )}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -105,18 +144,22 @@ export function AccountBreakdownModal({
                       <TableCell className="font-medium">
                         <div>
                           <p className="text-foreground">{acc.name}</p>
-                          <p className="text-xs text-muted-foreground">{acc.segment || "Geral"}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {acc.segment
+                              ? translateKnownEnum(acc.segment, locale)
+                              : tx("Geral", "General")}
+                          </p>
                         </div>
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-xs border-border">
-                          {acc.tier}
+                          {translateKnownEnum(acc.tier, locale)}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         {metricType === "transactions" ? (
                           <span className="font-medium text-foreground">
-                            {acc.transactionCount} itens
+                            {acc.transactionCount} {tx("itens", "items")}
                           </span>
                         ) : (
                           <span
@@ -124,10 +167,7 @@ export function AccountBreakdownModal({
                               displayValue >= 0 ? "text-accent" : "text-destructive"
                             }
                           >
-                            R${" "}
-                            {displayValue.toLocaleString("pt-BR", {
-                              minimumFractionDigits: 2,
-                            })}
+                            {formatMoney(displayValue, locale)}
                           </span>
                         )}
                       </TableCell>

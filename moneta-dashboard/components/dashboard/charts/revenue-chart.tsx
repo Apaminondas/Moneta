@@ -12,6 +12,8 @@ import {
 } from "recharts";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { TransactionResponse } from "@/types/api";
+import { SHORT_MONTHS } from "@/lib/i18n";
+import { useLanguage } from "@/providers/language-provider";
 
 interface RevenueChartProps {
   transactions?: TransactionResponse[] | null;
@@ -20,21 +22,6 @@ interface RevenueChartProps {
   isLoading?: boolean;
   isError?: boolean;
 }
-
-const SHORT_MONTH_NAMES = [
-  "Jan",
-  "Fev",
-  "Mar",
-  "Abr",
-  "Mai",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Set",
-  "Out",
-  "Nov",
-  "Dez",
-];
 
 const emptySubscribe = () => () => {};
 
@@ -45,6 +32,7 @@ export function RevenueChart({
   isLoading = false,
   isError = false,
 }: RevenueChartProps) {
+  const { locale, intlLocale, tx } = useLanguage();
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const data = useMemo(() => {
@@ -85,12 +73,12 @@ export function RevenueChart({
       const shortYear = y.slice(2);
       const val = monthMap.get(k) || { revenue: 0, expense: 0 };
       return {
-        month: `${SHORT_MONTH_NAMES[mIdx]}/${shortYear}`,
+        month: `${SHORT_MONTHS[locale][mIdx]}/${shortYear}`,
         revenue: Math.round(val.revenue * 100) / 100,
         expense: Math.round(val.expense * 100) / 100,
       };
     });
-  }, [transactions, referenceYear, referenceMonth]);
+  }, [transactions, referenceYear, referenceMonth, locale]);
 
   return (
     <div className="bg-card border border-border rounded-2xl p-5 min-h-[356px] lg:min-h-[368px] flex flex-col justify-between shadow-xs">
@@ -98,25 +86,25 @@ export function RevenueChart({
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h2 className="text-[15px] leading-5 font-semibold tracking-tight text-foreground whitespace-nowrap">
-              Fluxo de Caixa
+              {tx("Fluxo de Caixa", "Cash Flow")}
             </h2>
             <span className="text-xs px-2.5 py-1 rounded-full border border-border bg-secondary text-muted-foreground shrink-0">
-              Últimos 12 Meses
+              {tx("Últimos 12 Meses", "Last 12 Months")}
             </span>
           </div>
           <p className="text-[13px] text-muted-foreground mt-1">
-            Receitas vs despesas mensais consolidadas
+            {tx("Receitas vs despesas mensais consolidadas", "Consolidated monthly revenue vs. expenses")}
           </p>
         </div>
 
         <div className="flex items-center gap-4 text-[13px]">
           <div className="flex items-center gap-2">
             <span className="w-3 h-[2px] bg-chart-2 inline-block" />
-            <span className="text-muted-foreground">Receitas</span>
+            <span className="text-muted-foreground">{tx("Receitas", "Revenue")}</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-[2px] bg-chart-3 inline-block" />
-            <span className="text-muted-foreground">Despesas</span>
+            <span className="text-muted-foreground">{tx("Despesas", "Expenses")}</span>
           </div>
         </div>
       </div>
@@ -129,11 +117,11 @@ export function RevenueChart({
           </div>
         ) : isError ? (
           <div className="h-full w-full flex items-center justify-center text-xs text-destructive">
-            Erro ao carregar série de fluxo de caixa.
+            {tx("Erro ao carregar série de fluxo de caixa.", "Error loading cash flow series.")}
           </div>
         ) : data.length === 0 ? (
           <div className="h-full w-full flex items-center justify-center border border-dashed border-border rounded-xl text-xs text-muted-foreground">
-            Sem dados no período
+            {tx("Sem dados no período", "No data for this period")}
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
@@ -187,8 +175,8 @@ export function RevenueChart({
                   padding: "1px 0",
                 }}
                 formatter={(value: unknown, name: unknown) => [
-                  `R$ ${Number(value).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-                  name === "revenue" ? "Receitas" : "Despesas",
+                  `R$ ${Number(value).toLocaleString(intlLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                  name === "revenue" ? tx("Receitas", "Revenue") : tx("Despesas", "Expenses"),
                 ]}
               />
               <Area

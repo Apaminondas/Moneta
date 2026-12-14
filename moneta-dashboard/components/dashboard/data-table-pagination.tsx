@@ -9,6 +9,7 @@ import {
   MoreHorizontalIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/providers/language-provider";
 
 export interface DataTablePaginationProps {
   currentPage: number;
@@ -30,9 +31,11 @@ export function DataTablePagination({
   onPageChange,
   onPageSizeChange,
   pageSizeOptions = [8, 16, 24, 32],
-  itemName = "lançamentos",
+  itemName,
   className,
 }: DataTablePaginationProps) {
+  const { tx } = useLanguage();
+  const effectiveItemName = itemName ?? tx("lançamentos", "transactions");
   const safeTotalPages = Math.max(1, totalPages);
   const safeCurrentPage = Math.min(Math.max(1, currentPage), safeTotalPages);
 
@@ -85,28 +88,28 @@ export function DataTablePagination({
       {/* Informações de Contagem e Seletor de Tamanho */}
       <div className="flex items-center gap-3 flex-wrap justify-between w-full sm:w-auto">
         <span>
-          Mostrando{" "}
+          {tx("Mostrando", "Showing")}{" "}
           <span className="font-semibold text-foreground tabular-nums">
             {startItem}
           </span>{" "}
-          a{" "}
+          {tx("a", "to")}{" "}
           <span className="font-semibold text-foreground tabular-nums">
             {endItem}
           </span>{" "}
-          de{" "}
+          {tx("de", "of")}{" "}
           <span className="font-semibold text-foreground tabular-nums">
             {totalItems}
           </span>{" "}
-          {itemName}
+          {effectiveItemName}
         </span>
 
         {onPageSizeChange && pageSizeOptions.length > 0 && (
           <div className="flex items-center gap-1.5 pl-2 sm:border-l sm:border-border">
-            <span className="text-muted-foreground text-xs">Exibir:</span>
+            <span className="text-muted-foreground text-xs">{tx("Exibir:", "Show:")}</span>
             <select
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
-              aria-label={`${itemName} por página`}
+              aria-label={`${effectiveItemName} ${tx("por página", "per page")}`}
               className="h-8 px-2 rounded-lg bg-secondary/50 border border-input text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
             >
               {pageSizeOptions.map((opt) => (
@@ -126,8 +129,8 @@ export function DataTablePagination({
           type="button"
           onClick={() => onPageChange(1)}
           disabled={safeCurrentPage <= 1}
-          aria-label="Ir para a primeira página"
-          title="Primeira página"
+          aria-label={tx("Ir para a primeira página", "Go to first page")}
+          title={tx("Primeira página", "First page")}
           className="min-h-11 sm:min-h-8 min-w-11 sm:min-w-8 p-0 rounded-lg border border-input bg-secondary/40 text-foreground hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <ChevronsLeftIcon className="w-4 h-4" strokeWidth={1.5} />
@@ -138,12 +141,12 @@ export function DataTablePagination({
           type="button"
           onClick={() => onPageChange(Math.max(1, safeCurrentPage - 1))}
           disabled={safeCurrentPage <= 1}
-          aria-label="Ir para a página anterior"
-          title="Página anterior"
+          aria-label={tx("Ir para a página anterior", "Go to previous page")}
+          title={tx("Página anterior", "Previous page")}
           className="min-h-11 sm:min-h-8 px-2.5 sm:px-2 rounded-lg border border-input bg-secondary/40 text-foreground hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center gap-1 justify-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.5} />
-          <span className="hidden md:inline text-xs">Anterior</span>
+          <span className="hidden md:inline text-xs">{tx("Anterior", "Previous")}</span>
         </button>
 
         {/* Pílulas Numéricas */}
@@ -162,7 +165,7 @@ export function DataTablePagination({
                 key={p}
                 type="button"
                 onClick={() => onPageChange(p)}
-                aria-label={`Ir para a página ${p}`}
+                aria-label={tx(`Ir para a página ${p}`, `Go to page ${p}`)}
                 aria-current={safeCurrentPage === p ? "page" : undefined}
                 className={cn(
                   "min-h-11 sm:min-h-8 min-w-11 sm:min-w-8 px-2 rounded-lg border text-xs font-medium tabular-nums transition-colors duration-150 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring cursor-pointer",
@@ -182,11 +185,11 @@ export function DataTablePagination({
           type="button"
           onClick={() => onPageChange(Math.min(safeTotalPages, safeCurrentPage + 1))}
           disabled={safeCurrentPage >= safeTotalPages}
-          aria-label="Ir para a próxima página"
-          title="Próxima página"
+          aria-label={tx("Ir para a próxima página", "Go to next page")}
+          title={tx("Próxima página", "Next page")}
           className="min-h-11 sm:min-h-8 px-2.5 sm:px-2 rounded-lg border border-input bg-secondary/40 text-foreground hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center gap-1 justify-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          <span className="hidden md:inline text-xs">Próxima</span>
+          <span className="hidden md:inline text-xs">{tx("Próxima", "Next")}</span>
           <ChevronRightIcon className="w-4 h-4" strokeWidth={1.5} />
         </button>
 
@@ -195,8 +198,8 @@ export function DataTablePagination({
           type="button"
           onClick={() => onPageChange(safeTotalPages)}
           disabled={safeCurrentPage >= safeTotalPages}
-          aria-label="Ir para a última página"
-          title="Última página"
+          aria-label={tx("Ir para a última página", "Go to last page")}
+          title={tx("Última página", "Last page")}
           className="min-h-11 sm:min-h-8 min-w-11 sm:min-w-8 p-0 rounded-lg border border-input bg-secondary/40 text-foreground hover:bg-secondary disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-150 inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <ChevronsRightIcon className="w-4 h-4" strokeWidth={1.5} />

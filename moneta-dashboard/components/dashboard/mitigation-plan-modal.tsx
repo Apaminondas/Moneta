@@ -22,6 +22,7 @@ import {
 import { ShieldCheckIcon, SparklesIcon, CheckIcon, Loader2Icon } from "lucide-react";
 import { useMitigationPlan, useSaveMitigationPlan } from "@/hooks/use-moneta-api";
 import type { RiskFactor } from "@/types/api";
+import { useLanguage } from "@/providers/language-provider";
 
 interface MitigationPlanModalProps {
   open: boolean;
@@ -34,6 +35,7 @@ export function MitigationPlanModal({
   onOpenChange,
   risk,
 }: MitigationPlanModalProps) {
+  const { tx } = useLanguage();
   const riskKey = risk?.key ?? null;
   const { data: plan, isLoading } = useMitigationPlan(open ? riskKey : null);
   const saveMutation = useSaveMitigationPlan();
@@ -52,11 +54,11 @@ export function MitigationPlanModal({
     setPrevPlanSync({ plan, risk });
     if (plan) {
       setActions(plan.actions || "");
-      setOwner(plan.owner || "Diretoria Financeira");
+      setOwner(plan.owner || tx("Diretoria Financeira", "Finance Department"));
       setDueDate(plan.dueDate ? plan.dueDate.substring(0, 10) : "");
       setStatus(plan.status || "IN_PROGRESS");
     } else if (risk) {
-      setOwner("Diretoria Financeira");
+      setOwner(tx("Diretoria Financeira", "Finance Department"));
       setDueDate(risk.deadline ? risk.deadline.substring(0, 10) : "");
       setStatus("IN_PROGRESS");
     }
@@ -97,7 +99,7 @@ export function MitigationPlanModal({
         <DialogHeader>
           <div className="flex items-center gap-2 mb-1">
             <Badge variant="outline" className="border-accent/40 bg-accent/10 text-accent text-xs rounded-lg">
-              Plano de Mitigação
+              {tx("Plano de Mitigação", "Mitigation Plan")}
             </Badge>
             <span className="text-xs text-muted-foreground">{risk?.key}</span>
           </div>
@@ -105,24 +107,33 @@ export function MitigationPlanModal({
             {risk?.title}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Ações preventivas e corretivas com rastreabilidade de regras.
+            {tx(
+              "Ações preventivas e corretivas com rastreabilidade de regras.",
+              "Preventive and corrective actions with rule traceability."
+            )}
           </DialogDescription>
         </DialogHeader>
 
         {isLoading ? (
           <div className="py-12 flex flex-col items-center justify-center gap-2 text-muted-foreground">
             <Loader2Icon className="h-5 w-5 animate-spin text-accent" strokeWidth={1.5} />
-            <span className="text-xs">Carregando plano e diagnósticos...</span>
+            <span className="text-xs">
+              {tx("Carregando plano e diagnósticos...", "Loading plan and diagnostics...")}
+            </span>
           </div>
         ) : (
           <form onSubmit={handleSave} className="space-y-4 overflow-y-auto pr-1">
             {/* Regra Geradora */}
             <div className="rounded-lg bg-muted/40 p-3 space-y-1">
               <span className="text-xs font-semibold text-muted-foreground block">
-                Regra Geradora do Diagnóstico
+                {tx("Regra Geradora do Diagnóstico", "Diagnostic Trigger Rule")}
               </span>
               <p className="text-xs text-foreground/90 font-medium">
-                {plan?.ruleReason || "Regra Determinística de Alerta de Tetos e Prazos Operacionais."}
+                {plan?.ruleReason ||
+                  tx(
+                    "Regra Determinística de Alerta de Tetos e Prazos Operacionais.",
+                    "Deterministic Alert Rule for Budget Ceilings and Operational Deadlines."
+                  )}
               </p>
             </div>
 
@@ -132,7 +143,7 @@ export function MitigationPlanModal({
                 <div className="flex items-center gap-1.5">
                   <SparklesIcon className="h-3.5 w-3.5 text-accent" strokeWidth={1.5} />
                   <span className="text-xs font-semibold text-muted-foreground">
-                    Sugestões Determinísticas do Sistema
+                    {tx("Sugestões Determinísticas do Sistema", "Deterministic System Suggestions")}
                   </span>
                 </div>
                 <div className="space-y-1 divide-y divide-border/60">
@@ -148,7 +159,7 @@ export function MitigationPlanModal({
                         className="min-h-11 sm:min-h-8 px-2 py-1 text-xs shrink-0 text-accent hover:text-accent hover:bg-accent/10 rounded-lg"
                         onClick={() => handleApplySuggestion(sug)}
                       >
-                        + Aplicar
+                        {tx("+ Aplicar", "+ Apply")}
                       </Button>
                     </div>
                   ))}
@@ -159,14 +170,17 @@ export function MitigationPlanModal({
             {/* Ações */}
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground">
-                Ações de Mitigação Planejadas *
+                {tx("Ações de Mitigação Planejadas *", "Planned Mitigation Actions *")}
               </label>
               <Textarea
                 required
                 rows={3}
                 value={actions}
                 onChange={(e) => setActions(e.target.value)}
-                placeholder="Ex: Renegociar alíquota com fornecedor, acionar trava cambial ou readequar limites de centros..."
+                placeholder={tx(
+                  "Ex: Renegociar alíquota com fornecedor, acionar trava cambial ou readequar limites de centros...",
+                  "e.g. Renegotiate vendor rates, trigger FX hedge, or adjust cost center ceilings..."
+                )}
                 className="w-full rounded-lg bg-secondary/40 border border-input text-foreground text-xs p-3 placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150 resize-none"
               />
             </div>
@@ -175,20 +189,20 @@ export function MitigationPlanModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground">
-                  Responsável pela Execução *
+                  {tx("Responsável pela Execução *", "Execution Owner *")}
                 </label>
                 <Input
                   required
                   value={owner}
                   onChange={(e) => setOwner(e.target.value)}
-                  placeholder="Nome do gestor ou departamento"
+                  placeholder={tx("Nome do gestor ou departamento", "Manager or department name")}
                   className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <label className="text-xs font-medium text-muted-foreground">
-                  Prazo Limite *
+                  {tx("Prazo Limite *", "Due Date *")}
                 </label>
                 <Input
                   type="date"
@@ -202,20 +216,22 @@ export function MitigationPlanModal({
 
             {/* Status */}
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-muted-foreground">Status do Plano</label>
+              <label className="text-xs font-medium text-muted-foreground">
+                {tx("Status do Plano", "Plan Status")}
+              </label>
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Selecione o status" />
+                  <SelectValue placeholder={tx("Selecione o status", "Select status")} />
                 </SelectTrigger>
                 <SelectContent className="bg-card border-border rounded-lg text-foreground">
                   <SelectItem value="IN_PROGRESS" className="text-xs">
-                    Em Andamento (In Progress)
+                    {tx("Em Andamento (In Progress)", "In Progress")}
                   </SelectItem>
                   <SelectItem value="UNDER_REVIEW" className="text-xs">
-                    Em Revisão pela Diretoria
+                    {tx("Em Revisão pela Diretoria", "Under Executive Review")}
                   </SelectItem>
                   <SelectItem value="COMPLETED" className="text-xs">
-                    Concluído e Mitigado
+                    {tx("Concluído e Mitigado", "Completed & Mitigated")}
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -228,7 +244,7 @@ export function MitigationPlanModal({
                 className="min-h-11 sm:min-h-9 px-4 py-2 rounded-lg border border-input bg-secondary text-xs font-medium text-foreground hover:bg-secondary/80 transition-colors duration-150 cursor-pointer"
                 onClick={() => onOpenChange(false)}
               >
-                Cancelar
+                {tx("Cancelar", "Cancel")}
               </button>
               <button
                 type="submit"
@@ -238,17 +254,17 @@ export function MitigationPlanModal({
                 {saveMutation.isPending ? (
                   <>
                     <Loader2Icon data-icon="inline-start" className="h-4 w-4 animate-spin" strokeWidth={1.5} />
-                    Salvando...
+                    {tx("Salvando...", "Saving...")}
                   </>
                 ) : savedSuccess ? (
                   <>
                     <CheckIcon data-icon="inline-start" strokeWidth={1.5} />
-                    Plano Salvo!
+                    {tx("Plano Salvo!", "Plan Saved!")}
                   </>
                 ) : (
                   <>
                     <ShieldCheckIcon data-icon="inline-start" strokeWidth={1.5} />
-                    Salvar Plano de Mitigação
+                    {tx("Salvar Plano de Mitigação", "Save Mitigation Plan")}
                   </>
                 )}
               </button>

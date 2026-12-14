@@ -26,9 +26,11 @@ import {
   useNotificationPreferences,
   useUpdateNotificationPreferences,
 } from "@/hooks/use-moneta-api";
+import { useLanguage } from "@/providers/language-provider";
 import type { NotificationPreferenceItem } from "@/types/api";
 
 export function SettingsSection() {
+  const { tx } = useLanguage();
   const [activeTab, setActiveTab] = useState("profile");
 
   const {
@@ -73,9 +75,12 @@ export function SettingsSection() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-base font-semibold tracking-tight text-foreground">Configurações</h2>
+        <h2 className="text-base font-semibold tracking-tight text-foreground">{tx("Configurações", "Settings")}</h2>
         <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
-          Dados do usuário, preferências de notificação, arquitetura da API e segurança
+          {tx(
+            "Dados do usuário, preferências de notificação, arquitetura da API e segurança",
+            "User data, notification preferences, API architecture, and security"
+          )}
         </p>
       </div>
 
@@ -89,10 +94,13 @@ export function SettingsSection() {
               </div>
               <div>
                 <CardTitle className="text-base font-semibold text-foreground">
-                  Status da API REST
+                  {tx("Status da API REST", "REST API Status")}
                 </CardTitle>
                 <CardDescription className="text-xs text-muted-foreground">
-                  Monitoramento em tempo real via endpoint /actuator/health
+                  {tx(
+                    "Monitoramento em tempo real via endpoint /actuator/health",
+                    "Real-time monitoring via /actuator/health endpoint"
+                  )}
                 </CardDescription>
               </div>
             </div>
@@ -107,7 +115,7 @@ export function SettingsSection() {
                       : "bg-destructive/15 text-destructive border-destructive/35 text-xs rounded-lg"
                   }
                 >
-                  {isApiHealthy ? "Operacional (UP)" : "Indisponível (DOWN)"}
+                  {isApiHealthy ? tx("Operacional (UP)", "Operational (UP)") : tx("Indisponível (DOWN)", "Unavailable (DOWN)")}
                 </Badge>
               )}
               <Button
@@ -121,7 +129,7 @@ export function SettingsSection() {
                   className={isRefetchingHealth ? "animate-spin text-accent" : undefined}
                   strokeWidth={1.5}
                 />
-                Verificar
+                {tx("Verificar", "Check")}
               </Button>
             </div>
           </div>
@@ -135,21 +143,21 @@ export function SettingsSection() {
             className="!h-auto min-h-11 sm:min-h-9 py-2 px-3 rounded-lg text-xs font-medium data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <UserIcon data-icon="inline-start" className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
-            Perfil
+            {tx("Perfil", "Profile")}
           </TabsTrigger>
           <TabsTrigger
             value="notifications"
             className="!h-auto min-h-11 sm:min-h-9 py-2 px-3 rounded-lg text-xs font-medium data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <BellIcon data-icon="inline-start" className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
-            Notificações
+            {tx("Notificações", "Notifications")}
           </TabsTrigger>
           <TabsTrigger
             value="api"
             className="!h-auto min-h-11 sm:min-h-9 py-2 px-3 rounded-lg text-xs font-medium data-[state=active]:bg-card data-[state=active]:text-foreground"
           >
             <ShieldCheckIcon data-icon="inline-start" className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.5} />
-            API &amp; Segurança
+            {tx("API & Segurança", "API & Security")}
           </TabsTrigger>
         </TabsList>
 
@@ -158,10 +166,10 @@ export function SettingsSection() {
           <Card className="border-border bg-card rounded-2xl">
             <CardHeader>
               <CardTitle className="text-base font-semibold text-foreground">
-                Informações do Usuário Autenticado
+                {tx("Informações do Usuário Autenticado", "Authenticated User Information")}
               </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Dados retornados pela sessão autenticada na API
+                {tx("Dados retornados pela sessão autenticada na API", "Data returned by the authenticated API session")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -175,7 +183,10 @@ export function SettingsSection() {
                 </div>
               ) : isErrorProfile || !userProfile ? (
                 <div className="py-6 text-center text-xs text-muted-foreground">
-                  Não foi possível carregar os dados do usuário autenticado.
+                  {tx(
+                    "Não foi possível carregar os dados do usuário autenticado.",
+                    "Could not load authenticated user data."
+                  )}
                 </div>
               ) : (
                 <>
@@ -194,13 +205,13 @@ export function SettingsSection() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <Label htmlFor="userName" className="text-xs font-medium text-muted-foreground">
-                        Nome
+                        {tx("Nome", "Name")}
                       </Label>
                       <Input id="userName" value={userProfile.name} readOnly disabled />
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="userEmail" className="text-xs font-medium text-muted-foreground">
-                        E-mail
+                        {tx("E-mail", "Email")}
                       </Label>
                       <Input id="userEmail" type="email" value={userProfile.email} readOnly disabled />
                     </div>
@@ -216,10 +227,13 @@ export function SettingsSection() {
           <Card className="border-border bg-card rounded-2xl">
             <CardHeader>
               <CardTitle className="text-base font-semibold text-foreground">
-                Preferências de Notificação
+                {tx("Preferências de Notificação", "Notification Preferences")}
               </CardTitle>
               <CardDescription className="text-xs text-muted-foreground">
-                Escolha como deseja receber alertas sincronizados com a API
+                {tx(
+                  "Escolha como deseja receber alertas sincronizados com a API",
+                  "Choose how you want to receive alerts synced with the API"
+                )}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -231,16 +245,16 @@ export function SettingsSection() {
                 </div>
               ) : isErrorPreferences ? (
                 <div className="py-8 text-center text-xs text-destructive">
-                  Erro ao carregar preferências de notificação.
+                  {tx("Erro ao carregar preferências de notificação.", "Error loading notification preferences.")}
                 </div>
               ) : preferences.length === 0 ? (
                 <div className="py-8 text-center border border-dashed border-border rounded-xl text-xs text-muted-foreground">
-                  Sem dados no período
+                  {tx("Sem dados no período", "No data for this period")}
                 </div>
               ) : (
                 <div className="space-y-1">
                   <div className="grid grid-cols-[1fr,80px,80px] gap-4 pb-3 border-b border-border text-xs font-medium text-muted-foreground">
-                    <span>Tipo de Alerta</span>
+                    <span>{tx("Tipo de Alerta", "Alert Type")}</span>
                     <span className="text-center flex items-center justify-center gap-1.5">
                       <MailIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
                       Email
@@ -264,7 +278,7 @@ export function SettingsSection() {
                           checked={notification.email}
                           disabled={updatePreferencesMutation.isPending}
                           onCheckedChange={() => toggleNotification(notification.id, "email")}
-                          aria-label={`Receber ${notification.label} por e-mail`}
+                          aria-label={tx(`Receber ${notification.label} por e-mail`, `Receive ${notification.label} via email`)}
                         />
                       </div>
                       <div className="flex items-center justify-center">
@@ -272,7 +286,7 @@ export function SettingsSection() {
                           checked={notification.push}
                           disabled={updatePreferencesMutation.isPending}
                           onCheckedChange={() => toggleNotification(notification.id, "push")}
-                          aria-label={`Receber ${notification.label} por push`}
+                          aria-label={tx(`Receber ${notification.label} por push`, `Receive ${notification.label} via push`)}
                         />
                       </div>
                     </div>

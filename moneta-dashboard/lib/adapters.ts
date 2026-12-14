@@ -3,16 +3,21 @@ import type {
   TransactionResponse,
   CategoryReportResponse,
 } from "@/types/api";
+import {
+  formatCompactMoney,
+  formatIsoDate,
+  formatMoney,
+  getIntlLocale,
+  tx,
+  type Locale,
+} from "@/lib/i18n";
 
-export function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(value);
+export function formatCurrency(value: number, locale: Locale = "pt"): string {
+  return formatMoney(value, locale);
 }
 
-export function formatCompactCurrency(value: number): string {
-  return `R$ ${Math.round(value).toLocaleString("pt-BR")}`;
+export function formatCompactCurrency(value: number, locale: Locale = "pt"): string {
+  return formatCompactMoney(value, locale);
 }
 
 export interface KpiMetric {
@@ -27,17 +32,18 @@ function computeKpiVariation(
   current: number,
   previous: number | null | undefined,
   hasPrevData: boolean,
-  invertPolarity = false
+  invertPolarity = false,
+  locale: Locale = "pt"
 ): { change: string; changeType: "positive" | "negative" | "neutral" } {
   if (!hasPrevData || previous === null || previous === undefined || previous === 0) {
     return { change: "—", changeType: "neutral" };
   }
   const pct = ((current - previous) / Math.abs(previous)) * 100;
   if (Math.abs(pct) < 0.05) {
-    return { change: "0,0%", changeType: "neutral" };
+    return { change: locale === "en" ? "0.0%" : "0,0%", changeType: "neutral" };
   }
   const sign = pct > 0 ? "+" : "";
-  const formatted = `${sign}${pct.toLocaleString("pt-BR", {
+  const formatted = `${sign}${pct.toLocaleString(getIntlLocale(locale), {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   })}%`;
@@ -50,16 +56,17 @@ function computeKpiVariation(
 
 export function adaptMonthlySummaryToKpis(
   summary?: MonthlySummaryResponse | null,
-  previousSummary?: MonthlySummaryResponse | null
+  previousSummary?: MonthlySummaryResponse | null,
+  locale: Locale = "pt"
 ): KpiMetric[] {
   if (!summary) {
     return [
-      { title: "Receita Mensal", value: "R$ 0", change: "—", changeType: "neutral" },
-      { title: "Taxa de Poupança", value: "0,0%", change: "—", changeType: "neutral" },
-      { title: "Despesas do Mês", value: "R$ 0", change: "—", changeType: "neutral" },
+      { title: tx(locale, "Receita Mensal", "Monthly Revenue"), value: "R$ 0", change: "—", changeType: "neutral" },
+      { title: tx(locale, "Taxa de Poupança", "Savings Rate"), value: locale === "en" ? "0.0%" : "0,0%", change: "—", changeType: "neutral" },
+      { title: tx(locale, "Despesas do Mês", "Monthly Expenses"), value: "R$ 0", change: "—", changeType: "neutral" },
       {
-        title: "Resultado do Mês",
-        subtitle: "receita − despesa",
+        title: tx(locale, "Resultado do Mês", "Net Result"),
+        subtitle: tx(locale, "receita − despesa", "income − expense"),
         value: "R$ 0",
         change: "—",
         changeType: "neutral",
@@ -81,21 +88,21 @@ export function adaptMonthlySummaryToKpis(
   const prevBalance = previousSummary ? (previousSummary.balance ?? prevIncome - prevExpense) : 0;
   const prevSavingsRate = prevIncome > 0 ? ((prevIncome - prevExpense) / prevIncome) * 100 : null;
 
-  const incomeVar = computeKpiVariation(income, prevIncome, hasPrevData);
-  const savingsVar = computeKpiVariation(savingsRate, prevSavingsRate, hasPrevData);
-  const expenseVar = computeKpiVariation(expense, prevExpense, hasPrevData, true);
-  const balanceVar = computeKpiVariation(balance, prevBalance, hasPrevData);
+  const incomeVar = computeKpiVariation(income, prevIncome, hasPrevData, false, locale);
+  const savingsVar = computeKpiVariation(savingsRate, prevSavingsRate, hasPrevData, false, locale);
+  const expenseVar = computeKpiVariation(expense, prevExpense, hasPrevData, true, locale);
+  const balanceVar = computeKpiVariation(balance, prevBalance, hasPrevData, false, locale);
 
   return [
     {
-      title: "Receita Mensal",
-      value: formatCompactCurrency(income),
+      title: tx(locale, "Receita Mensal", "Monthly Revenue"),
+      value: formatCompactCurrency(income, locale),
       change: incomeVar.change,
       changeType: incomeVar.changeType,
     },
     {
-      title: "Taxa de Poupança",
-      value: `${savingsRate.toLocaleString("pt-BR", {
+      title: tx(locale, "Taxa de Poupança", "Savings Rate"),
+      value: `${savingsRate.toLocaleString(getIntlLocale(locale), {
         minimumFractionDigits: 1,
         maximumFractionDigits: 1,
       })}%`,
@@ -103,15 +110,15 @@ export function adaptMonthlySummaryToKpis(
       changeType: savingsVar.changeType,
     },
     {
-      title: "Despesas do Mês",
-      value: formatCompactCurrency(expense),
+      title: tx(locale, "Despesas do Mês", "Monthly Expenses"),
+      value: formatCompactCurrency(expense, locale),
       change: expenseVar.change,
       changeType: expenseVar.changeType,
     },
     {
-      title: "Resultado do Mês",
-      subtitle: "receita − despesa",
-      value: formatCompactCurrency(balance),
+      title: tx(locale, "Resultado do Mês", "Net Result"),
+      subtitle: tx(locale, "receita − despesa", "income − expense"),
+      value: formatCompactCurrency(balance, locale),
       change: balanceVar.change,
       changeType: balanceVar.changeType,
     },
@@ -133,7 +140,8 @@ export interface RecentDealItem {
 }
 
 export function adaptTransactionsToRecentDeals(
-  transactions?: TransactionResponse[] | null
+  transactions?: TransactionResponse[] | null,
+  locale: Locale = "pt"
 ): RecentDealItem[] {
   if (!transactions || transactions.length === 0) {
     return [];
@@ -143,11 +151,7 @@ export function adaptTransactionsToRecentDeals(
     .sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : b.id - a.id))
     .slice(0, 5)
     .map((t) => {
-      let formattedDate = t.date || "—";
-      if (t.date && t.date.includes("-")) {
-        const [year, month, day] = t.date.split("-");
-        formattedDate = `${day}/${month}/${year}`;
-      }
+      const formattedDate = formatIsoDate(t.date, locale);
 
       let mappedStatus: "won" | "pending" | "lost" = "won";
       if (t.status === "PENDING") {
@@ -163,10 +167,12 @@ export function adaptTransactionsToRecentDeals(
       return {
         id: t.id,
         company: t.description,
-        value: formatCurrency(t.amount),
+        value: formatCurrency(t.amount, locale),
         status: mappedStatus,
         date: formattedDate,
-        rep: t.categoryName || (t.type === "INCOME" ? "Receitas" : "Despesas"),
+        rep:
+          t.categoryName ||
+          (t.type === "INCOME" ? tx(locale, "Receitas", "Income") : tx(locale, "Despesas", "Expenses")),
         rawAmount: t.amount,
         type: t.type,
         paymentMethod: t.paymentMethod,
@@ -190,29 +196,26 @@ export interface DealTableItem {
 }
 
 export function adaptTransactionsToDealsList(
-  transactions?: TransactionResponse[] | null
+  transactions?: TransactionResponse[] | null,
+  locale: Locale = "pt"
 ): DealTableItem[] {
   if (!transactions || transactions.length === 0) {
     return [];
   }
 
   return transactions.map((t) => {
-    let formattedDate = t.date || "—";
-    if (t.date && t.date.includes("-")) {
-      const [year, month, day] = t.date.split("-");
-      formattedDate = `${day}/${month}/${year}`;
-    }
+    const formattedDate = formatIsoDate(t.date, locale);
 
     return {
       id: String(t.id),
       company: t.description,
-      contact: t.categoryName || "Geral",
+      contact: t.categoryName || tx(locale, "Geral", "General"),
       email: "",
       value: t.amount,
-      stage: t.type === "INCOME" ? "Receita" : "Despesa",
+      stage: t.type === "INCOME" ? tx(locale, "Receita", "Income") : tx(locale, "Despesa", "Expense"),
       status: t.status === "PENDING" ? "pending" : t.status === "CANCELED" ? "lost" : "won",
       closeDate: formattedDate,
-      rep: t.type === "INCOME" ? "Crédito" : "Débito",
+      rep: t.type === "INCOME" ? tx(locale, "Crédito", "Credit") : tx(locale, "Débito", "Debit"),
       rawTransaction: t,
     };
   });
@@ -234,7 +237,8 @@ export interface PerformerItem {
 export function adaptCategoryReportToPerformers(
   report?: CategoryReportResponse | null,
   transactions?: TransactionResponse[] | null,
-  previousTransactions?: TransactionResponse[] | null
+  previousTransactions?: TransactionResponse[] | null,
+  locale: Locale = "pt"
 ): PerformerItem[] {
   if (!report || !report.categories || report.categories.length === 0) {
     return [];
@@ -258,24 +262,17 @@ export function adaptCategoryReportToPerformers(
           t.categoryId === cat.categoryId ||
           t.categoryName?.trim().toLowerCase() === cat.categoryName?.trim().toLowerCase()
       );
-      catTransactions = filtered.map((t) => {
-        let formattedDate = t.date || "—";
-        if (t.date && t.date.includes("-")) {
-          const [year, month, day] = t.date.split("-");
-          formattedDate = `${day}/${month}/${year}`;
-        }
-        return {
-          id: t.id,
-          company: t.description,
-          value: formatCurrency(t.amount),
-          status: t.status === "PENDING" ? "pending" : t.status === "CANCELED" ? "lost" : "won",
-          date: formattedDate,
-          rep: t.categoryName,
-          type: t.type,
-          paymentMethod: t.paymentMethod,
-          notes: t.notes,
-        };
-      });
+      catTransactions = filtered.map((t) => ({
+        id: t.id,
+        company: t.description,
+        value: formatCurrency(t.amount, locale),
+        status: t.status === "PENDING" ? "pending" : t.status === "CANCELED" ? "lost" : "won",
+        date: formatIsoDate(t.date, locale),
+        rep: t.categoryName,
+        type: t.type,
+        paymentMethod: t.paymentMethod,
+        notes: t.notes,
+      }));
     }
 
     let prevExpense = 0;
@@ -291,13 +288,13 @@ export function adaptCategoryReportToPerformers(
       }
     }
 
-    const variation = computeKpiVariation(cat.totalExpense, prevExpense, hasPrev, true);
+    const variation = computeKpiVariation(cat.totalExpense, prevExpense, hasPrev, true, locale);
 
     return {
       id: cat.categoryId,
       name: cat.categoryName,
       deals: catTransactions.length,
-      revenue: formatCurrency(cat.totalExpense),
+      revenue: formatCurrency(cat.totalExpense, locale),
       change: variation.change,
       changeType: variation.changeType,
       rank: index + 1,

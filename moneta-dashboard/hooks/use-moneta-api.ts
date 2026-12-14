@@ -1,6 +1,26 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import type { TransactionRequest, CategoryRequest } from "@/types/api";
+import { useLanguage } from "@/providers/language-provider";
+import {
+  localizeAccount,
+  localizeAccounts,
+  localizeAccountsSummary,
+  localizeAppointments,
+  localizeBudget,
+  localizeCategories,
+  localizeCategoryReport,
+  localizeCompanyProfile,
+  localizeForecast,
+  localizeGeneratedReports,
+  localizeMitigationPlan,
+  localizeNotificationPreferences,
+  localizeNotifications,
+  localizeReportsDashboard,
+  localizeSearchResponse,
+  localizeTransactions,
+  localizeUserProfile,
+} from "@/lib/demo-data-i18n";
 
 export function useReferencePeriodQuery() {
   return useQuery({
@@ -27,32 +47,40 @@ export function useTransactions(
   },
   enabled = true
 ) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["transactions", params],
     queryFn: () => apiClient.transactions.list(params),
+    select: (data) => localizeTransactions(data, locale),
     enabled,
   });
 }
 
 export function useCategories() {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["categories"],
     queryFn: () => apiClient.categories.list(),
+    select: (data) => localizeCategories(data, locale),
   });
 }
 
 export function useCategoryReport(startDate: string, endDate: string, enabled = true) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["categoryReport", startDate, endDate],
     queryFn: () => apiClient.summary.categoryReport(startDate, endDate),
+    select: (data) => localizeCategoryReport(data, locale),
     enabled: enabled && Boolean(startDate && endDate),
   });
 }
 
 export function useUserProfile() {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["userProfile"],
     queryFn: () => apiClient.users.me(),
+    select: (data) => localizeUserProfile(data, locale),
   });
 }
 
@@ -134,25 +162,31 @@ export function useDeleteTransaction() {
 // ========================
 
 export function useAccounts(params?: { tier?: string; q?: string; includeArchived?: boolean }) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["accounts", params?.tier, params?.q, params?.includeArchived],
     queryFn: () => apiClient.accounts.list(params),
+    select: (data) => localizeAccounts(data, locale),
     staleTime: 1000 * 30,
   });
 }
 
 export function useAccountsSummary(params?: { startDate?: string; endDate?: string }) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["accountsSummary", params?.startDate, params?.endDate],
     queryFn: () => apiClient.accounts.summary(params),
+    select: (data) => localizeAccountsSummary(data, locale),
     staleTime: 1000 * 30,
   });
 }
 
 export function useAccount(id: number) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["account", id],
     queryFn: () => apiClient.accounts.get(id),
+    select: (data) => localizeAccount(data, locale),
     enabled: !!id,
   });
 }
@@ -193,9 +227,11 @@ export function useArchiveAccount() {
 }
 
 export function useAccountAppointments(accountId: number) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["accountAppointments", accountId],
     queryFn: () => apiClient.accounts.listAppointments(accountId),
+    select: (data) => localizeAppointments(data, locale),
     enabled: !!accountId,
   });
 }
@@ -266,9 +302,11 @@ export function useBudget(
   params?: { startDate?: string; endDate?: string },
   enabled = true
 ) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["budget", params?.startDate, params?.endDate],
     queryFn: () => apiClient.budget.get(params),
+    select: (data) => localizeBudget(data, locale),
     enabled,
     staleTime: 1000 * 30,
   });
@@ -302,9 +340,11 @@ export function useForecast(
   month?: number,
   enabled = true
 ) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["forecast", timeframe, year, month],
     queryFn: () => apiClient.forecast.get({ timeframe, year, month }),
+    select: (data) => localizeForecast(data, locale),
     enabled,
     staleTime: 1000 * 30,
   });
@@ -322,9 +362,11 @@ export function useCreateManualRisk() {
 }
 
 export function useMitigationPlan(riskKey: string | null) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["mitigationPlan", riskKey],
     queryFn: () => (riskKey ? apiClient.forecast.getMitigationPlan(riskKey) : null),
+    select: (data) => localizeMitigationPlan(data, locale),
     enabled: !!riskKey,
   });
 }
@@ -354,18 +396,22 @@ export function useReportsDashboard(
   params?: { year?: number; month?: number },
   enabled = true
 ) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["reportsDashboard", params?.year, params?.month],
     queryFn: () => apiClient.reports.dashboard(params),
+    select: (data) => localizeReportsDashboard(data, locale),
     enabled,
     staleTime: 1000 * 30,
   });
 }
 
 export function useCompanyProfile() {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["companyProfile"],
     queryFn: () => apiClient.reports.profile(),
+    select: (data) => localizeCompanyProfile(data, locale),
     staleTime: 1000 * 60,
   });
 }
@@ -392,9 +438,11 @@ export function useUploadLogo() {
 }
 
 export function useGeneratedReports() {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["generatedReports"],
     queryFn: () => apiClient.reports.history(),
+    select: (data) => localizeGeneratedReports(data, locale),
     staleTime: 1000 * 15,
   });
 }
@@ -412,9 +460,11 @@ export function useGenerateReport() {
 }
 
 export function useNotifications(unreadOnly?: boolean) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["notifications", unreadOnly],
     queryFn: () => apiClient.notifications.list(unreadOnly),
+    select: (data) => localizeNotifications(data, locale),
     refetchInterval: 1000 * 30,
   });
 }
@@ -450,9 +500,11 @@ export function useMarkAllNotificationsAsRead() {
 }
 
 export function useGlobalSearch(query: string) {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["globalSearch", query],
     queryFn: () => apiClient.search.query(query),
+    select: (data) => localizeSearchResponse(data, locale),
     enabled: query.trim().length >= 2,
     staleTime: 1000 * 10,
   });
@@ -467,9 +519,11 @@ export function useDemoMode() {
 }
 
 export function useNotificationPreferences() {
+  const { locale } = useLanguage();
   return useQuery({
     queryKey: ["notificationPreferences"],
     queryFn: () => apiClient.notifications.getPreferences(),
+    select: (data) => localizeNotificationPreferences(data, locale),
   });
 }
 

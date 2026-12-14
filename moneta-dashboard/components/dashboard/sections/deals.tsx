@@ -26,6 +26,7 @@ import {
   useCategories,
 } from "@/hooks/use-moneta-api";
 import { useReferencePeriod } from "@/hooks/use-reference-period";
+import { useLanguage } from "@/providers/language-provider";
 import {
   adaptTransactionsToDealsList,
   DealTableItem,
@@ -62,12 +63,13 @@ import {
 import type { TransactionRequest } from "@/types/api";
 
 const statusConfig = {
-  won: { icon: CheckCircle2Icon, color: "text-success", bg: "bg-success/10", label: "Concluído" },
-  pending: { icon: ClockIcon, color: "text-warning", bg: "bg-warning/10", label: "Pendente" },
-  lost: { icon: XCircleIcon, color: "text-destructive", bg: "bg-destructive/10", label: "Cancelado" },
+  won: { icon: CheckCircle2Icon, color: "text-success", bg: "bg-success/10", labelPt: "Concluído", labelEn: "Completed" },
+  pending: { icon: ClockIcon, color: "text-warning", bg: "bg-warning/10", labelPt: "Pendente", labelEn: "Pending" },
+  lost: { icon: XCircleIcon, color: "text-destructive", bg: "bg-destructive/10", labelPt: "Cancelado", labelEn: "Canceled" },
 };
 
 export function DealsSection() {
+  const { locale, intlLocale, tx } = useLanguage();
   const {
     year,
     startDate,
@@ -113,8 +115,8 @@ export function DealsSection() {
   const deleteMutation = useDeleteTransaction();
 
   const allDeals = useMemo(() => {
-    return adaptTransactionsToDealsList(apiTransactions);
-  }, [apiTransactions]);
+    return adaptTransactionsToDealsList(apiTransactions, locale);
+  }, [apiTransactions, locale]);
 
   // Filtering
   const filteredDeals = useMemo(() => {
@@ -129,7 +131,9 @@ export function DealsSection() {
       const matchesStatus =
         selectedStatus === "all" || deal.status === selectedStatus;
 
-      const dealType = deal.rawTransaction?.type || (deal.stage === "Receita" ? "INCOME" : "EXPENSE");
+      const dealType =
+        deal.rawTransaction?.type ||
+        (deal.stage === "Receita" || deal.stage === "Income" ? "INCOME" : "EXPENSE");
       const matchesType =
         selectedType === "all" || dealType === selectedType;
 
@@ -146,7 +150,7 @@ export function DealsSection() {
     if (!sortField) return filteredDeals;
     return [...filteredDeals].sort((a, b) => {
       if (sortField === "company") {
-        const comp = a.company.localeCompare(b.company, "pt-BR");
+        const comp = a.company.localeCompare(b.company, intlLocale);
         return sortOrder === "asc" ? comp : -comp;
       }
       if (sortField === "value") {
@@ -154,7 +158,7 @@ export function DealsSection() {
       }
       return 0;
     });
-  }, [filteredDeals, sortField, sortOrder]);
+  }, [filteredDeals, sortField, sortOrder, intlLocale]);
 
   // Pagination calculation
   const totalPages = Math.max(1, Math.ceil(sortedDeals.length / pageSize));
@@ -200,7 +204,7 @@ export function DealsSection() {
         description: deal.company,
         amount: deal.value,
         date: new Date().toISOString().split("T")[0],
-        type: deal.stage === "Receita" ? "INCOME" : "EXPENSE",
+        type: deal.stage === "Receita" || deal.stage === "Income" ? "INCOME" : "EXPENSE",
         status: deal.status === "won" ? "COMPLETED" : deal.status === "lost" ? "CANCELED" : "PENDING",
       });
     }
@@ -224,16 +228,16 @@ export function DealsSection() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-foreground">Lançamentos</h2>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">{tx("Lançamentos", "Transactions")}</h2>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-md">
-            Consulte e gerencie lançamentos corporativos • {shortLabel}
+            {tx("Consulte e gerencie lançamentos corporativos", "View and manage corporate transactions")} • {shortLabel}
           </p>
         </div>
         <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
           <div className="flex items-center gap-2 bg-secondary/40 border border-input rounded-lg px-2.5 h-11 sm:h-9 text-xs text-muted-foreground">
             <CalendarIcon className="w-4 h-4 text-accent shrink-0" strokeWidth={1.5} />
             <select
-              aria-label="Selecionar período de lançamentos"
+              aria-label={tx("Selecionar período de lançamentos", "Select transactions period")}
               value={selectedPeriod}
               onChange={(e) => {
                 setSelectedPeriod(
@@ -244,16 +248,16 @@ export function DealsSection() {
               className="bg-transparent text-foreground text-xs outline-none cursor-pointer h-full"
             >
               <option value="current_month" className="bg-popover text-foreground">
-                Mês de Referência ({shortLabel})
+                {tx(`Mês de Referência (${shortLabel})`, `Reference Month (${shortLabel})`)}
               </option>
               <option value="last_3_months" className="bg-popover text-foreground">
-                Últimos 3 Meses
+                {tx("Últimos 3 Meses", "Last 3 Months")}
               </option>
               <option value="year_to_date" className="bg-popover text-foreground">
-                Ano ({year})
+                {tx(`Ano (${year})`, `Year (${year})`)}
               </option>
               <option value="all" className="bg-popover text-foreground">
-                Todos os Períodos
+                {tx("Todos os Períodos", "All Periods")}
               </option>
             </select>
           </div>
@@ -263,7 +267,7 @@ export function DealsSection() {
             className="min-h-11 sm:min-h-9 px-3.5 rounded-lg bg-accent text-accent-foreground text-xs font-semibold hover:bg-accent/90 transition-colors duration-150 inline-flex items-center gap-1.5"
           >
             <PlusIcon data-icon="inline-start" className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-            <span>Novo Lançamento</span>
+            <span>{tx("Novo Lançamento", "New Transaction")}</span>
           </button>
         </div>
       </div>
@@ -277,8 +281,8 @@ export function DealsSection() {
               <input
                 id="deals-search-input"
                 type="text"
-                aria-label="Buscar lançamentos por descrição ou favorecido"
-                placeholder="Buscar lançamentos..."
+                aria-label={tx("Buscar lançamentos por descrição ou favorecido", "Search transactions by description or payee")}
+                placeholder={tx("Buscar lançamentos...", "Search transactions...")}
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -289,10 +293,10 @@ export function DealsSection() {
             </div>
             <div className="flex items-center gap-1.5 flex-wrap">
               {[
-                { id: "all", label: "Todos" },
-                { id: "won", label: "Concluídos" },
-                { id: "pending", label: "Pendentes" },
-                { id: "lost", label: "Cancelados" },
+                { id: "all", label: tx("Todos", "All") },
+                { id: "won", label: tx("Concluídos", "Completed") },
+                { id: "pending", label: tx("Pendentes", "Pending") },
+                { id: "lost", label: tx("Cancelados", "Canceled") },
               ].map((filter) => (
                 <button
                   key={filter.id}
@@ -325,7 +329,7 @@ export function DealsSection() {
             )}
           >
             <FilterIcon data-icon="inline-start" className="w-4 h-4" strokeWidth={1.5} />
-            <span>Mais filtros</span>
+            <span>{tx("Mais filtros", "More filters")}</span>
             {hasAdvancedFilters && (
               <span className="w-1.5 h-1.5 rounded-[1px] bg-accent" />
             )}
@@ -337,9 +341,9 @@ export function DealsSection() {
         {showAdvancedFilters && (
           <div className="p-3 bg-secondary/30 rounded-lg flex flex-wrap items-center gap-4 animate-in fade-in duration-150 text-xs">
             <div className="flex items-center gap-2">
-              <span className="text-muted-foreground font-medium">Tipo:</span>
+              <span className="text-muted-foreground font-medium">{tx("Tipo:", "Type:")}</span>
               <select
-                aria-label="Filtrar por tipo de lançamento"
+                aria-label={tx("Filtrar por tipo de lançamento", "Filter by transaction type")}
                 value={selectedType}
                 onChange={(e) => {
                   setSelectedType(e.target.value);
@@ -347,16 +351,16 @@ export function DealsSection() {
                 }}
                 className="h-11 sm:h-8 px-2.5 rounded-lg bg-popover border border-input text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
               >
-                <option value="all">Todos os tipos</option>
-                <option value="EXPENSE">Apenas Despesas</option>
-                <option value="INCOME">Apenas Receitas</option>
+                <option value="all">{tx("Todos os tipos", "All types")}</option>
+                <option value="EXPENSE">{tx("Apenas Despesas", "Expenses only")}</option>
+                <option value="INCOME">{tx("Apenas Receitas", "Income only")}</option>
               </select>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-muted-foreground font-medium">Categoria:</span>
+              <span className="text-muted-foreground font-medium">{tx("Categoria:", "Category:")}</span>
               <select
-                aria-label="Filtrar por categoria"
+                aria-label={tx("Filtrar por categoria", "Filter by category")}
                 value={selectedCategory}
                 onChange={(e) => {
                   setSelectedCategory(e.target.value);
@@ -364,7 +368,7 @@ export function DealsSection() {
                 }}
                 className="h-11 sm:h-8 px-2.5 rounded-lg bg-popover border border-input text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring cursor-pointer"
               >
-                <option value="all">Todas as categorias</option>
+                <option value="all">{tx("Todas as categorias", "All categories")}</option>
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.name}>
                     {cat.name}
@@ -384,7 +388,7 @@ export function DealsSection() {
                 className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/60 rounded-lg transition-colors duration-150 ml-auto min-h-11 sm:min-h-8 px-2.5 py-1"
               >
                 <XIcon data-icon="inline-start" className="w-3.5 h-3.5" strokeWidth={1.5} />
-                <span>Limpar filtros</span>
+                <span>{tx("Limpar filtros", "Clear filters")}</span>
               </button>
             )}
           </div>
@@ -403,7 +407,7 @@ export function DealsSection() {
                     onClick={() => handleSort("company")}
                     className="relative py-1 flex items-center gap-1.5 hover:text-foreground transition-colors duration-150 cursor-pointer min-h-10 sm:min-h-0 after:absolute after:-inset-1"
                   >
-                    <span>Descrição</span>
+                    <span>{tx("Descrição", "Description")}</span>
                     {sortField === "company" ? (
                       sortOrder === "asc" ? <ArrowUpIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.5} /> : <ArrowDownIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.5} />
                     ) : (
@@ -412,7 +416,7 @@ export function DealsSection() {
                   </button>
                 </th>
                 <th className="text-left py-2.5 px-3.5 text-xs font-medium text-muted-foreground">
-                  Favorecido / Categoria
+                  {tx("Favorecido / Categoria", "Payee / Category")}
                 </th>
                 <th className="text-right py-2.5 px-3.5 text-xs font-medium text-muted-foreground">
                   <div className="flex justify-end">
@@ -421,7 +425,7 @@ export function DealsSection() {
                       onClick={() => handleSort("value")}
                       className="relative py-1 flex items-center justify-end gap-1.5 hover:text-foreground transition-colors duration-150 cursor-pointer min-h-10 sm:min-h-0 after:absolute after:-inset-1"
                     >
-                      <span>Valor</span>
+                      <span>{tx("Valor", "Amount")}</span>
                       {sortField === "value" ? (
                         sortOrder === "asc" ? <ArrowUpIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.5} /> : <ArrowDownIcon className="w-3.5 h-3.5 text-accent" strokeWidth={1.5} />
                       ) : (
@@ -431,16 +435,16 @@ export function DealsSection() {
                   </div>
                 </th>
                 <th className="text-left py-2.5 px-3.5 text-xs font-medium text-muted-foreground">
-                  Tipo
+                  {tx("Tipo", "Type")}
                 </th>
                 <th className="text-left py-2.5 px-3.5 text-xs font-medium text-muted-foreground">
-                  Status
+                  {tx("Status", "Status")}
                 </th>
                 <th className="text-left py-2.5 px-3.5 text-xs font-medium text-muted-foreground">
-                  Data
+                  {tx("Data", "Date")}
                 </th>
                 <th className="w-12 text-center py-2.5 px-3.5 text-xs font-medium text-muted-foreground">
-                  Ações
+                  {tx("Ações", "Actions")}
                 </th>
               </tr>
             </thead>
@@ -458,13 +462,13 @@ export function DealsSection() {
               ) : isError ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-xs text-destructive">
-                    Erro ao carregar lançamentos.
+                    {tx("Erro ao carregar lançamentos.", "Error loading transactions.")}
                   </td>
                 </tr>
               ) : paginatedDeals.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-12 text-center text-xs text-muted-foreground">
-                    Sem dados no período
+                    {tx("Sem dados no período", "No data for this period")}
                   </td>
                 </tr>
               ) : (
@@ -485,7 +489,7 @@ export function DealsSection() {
                         <p className="text-sm text-foreground line-clamp-2" title={deal.contact}>{deal.contact}</p>
                       </td>
                       <td className="py-3 px-3.5 text-right text-sm font-bold tabular-nums text-foreground">
-                        {formatCurrency(deal.value)}
+                        {formatCurrency(deal.value, locale)}
                       </td>
                       <td className="py-3 px-3.5">
                         <span className="px-2.5 py-1 rounded-full border border-border bg-secondary/50 text-xs font-medium text-foreground">
@@ -502,7 +506,7 @@ export function DealsSection() {
                           )}
                         >
                           <StatusIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
-                          <span>{status.label}</span>
+                          <span>{tx(status.labelPt, status.labelEn)}</span>
                         </div>
                       </td>
                       <td className="py-3 px-3.5 text-xs text-muted-foreground whitespace-nowrap">
@@ -516,7 +520,7 @@ export function DealsSection() {
                           <DropdownMenuTrigger asChild>
                             <button
                               type="button"
-                              aria-label={`Ações para ${deal.company}`}
+                              aria-label={tx(`Ações para ${deal.company}`, `Actions for ${deal.company}`)}
                               className="relative w-8 h-8 sm:w-7 sm:h-7 after:absolute after:-inset-2 inline-flex items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                             >
                               <MoreHorizontalIcon className="w-4 h-4" strokeWidth={1.5} />
@@ -528,14 +532,14 @@ export function DealsSection() {
                               className="cursor-pointer text-xs"
                             >
                               <EyeIcon strokeWidth={1.5} />
-                              <span>Ver detalhes</span>
+                              <span>{tx("Ver detalhes", "View details")}</span>
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => handleOpenEdit(deal)}
                               className="cursor-pointer text-xs"
                             >
                               <PencilIcon strokeWidth={1.5} />
-                              <span>Editar</span>
+                              <span>{tx("Editar", "Edit")}</span>
                             </DropdownMenuItem>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem
@@ -544,7 +548,7 @@ export function DealsSection() {
                               className="cursor-pointer text-xs"
                             >
                               <Trash2Icon strokeWidth={1.5} />
-                              <span>Excluir</span>
+                              <span>{tx("Excluir", "Delete")}</span>
                             </DropdownMenuItem>
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -569,7 +573,7 @@ export function DealsSection() {
             setCurrentPage(1);
           }}
           pageSizeOptions={[8, 16, 24, 32]}
-          itemName="lançamentos"
+          itemName={tx("lançamentos", "transactions")}
         />
       </div>
 
@@ -599,7 +603,11 @@ export function DealsSection() {
                     const StatusIcon = statusConfig[detailDeal.status]?.icon;
                     return StatusIcon ? <StatusIcon className="w-3.5 h-3.5" strokeWidth={1.5} /> : null;
                   })()}
-                  <span>{statusConfig[detailDeal.status]?.label}</span>
+                  <span>
+                    {statusConfig[detailDeal.status]
+                      ? tx(statusConfig[detailDeal.status].labelPt, statusConfig[detailDeal.status].labelEn)
+                      : null}
+                  </span>
                 </div>
                 <span className="text-xs text-muted-foreground">#{detailDeal.id}</span>
               </div>
@@ -611,19 +619,26 @@ export function DealsSection() {
             {/* 3 Chips Horizontais */}
             <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-secondary/30 text-center text-xs">
               <div className="space-y-0.5">
-                <span className="text-muted-foreground block text-[11px]">Valor</span>
+                <span className="text-muted-foreground block text-[11px]">{tx("Valor", "Amount")}</span>
                 <span className="font-bold text-foreground text-sm tabular-nums">
-                  {formatCurrency(detailDeal.value)}
+                  {formatCurrency(detailDeal.value, locale)}
                 </span>
               </div>
               <div className="space-y-0.5 border-x border-border/50">
-                <span className="text-muted-foreground block text-[11px]">Operação</span>
-                <span className={cn("font-semibold text-xs", detailDeal.stage === "Receita" ? "text-green-500" : "text-rose-400")}>
-                  {detailDeal.stage === "Receita" ? "Receita" : "Despesa"}
-                </span>
+                <span className="text-muted-foreground block text-[11px]">{tx("Operação", "Type")}</span>
+                {(() => {
+                  const isIncome = detailDeal.rawTransaction
+                    ? detailDeal.rawTransaction.type === "INCOME"
+                    : detailDeal.stage === "Receita" || detailDeal.stage === "Income";
+                  return (
+                    <span className={cn("font-semibold text-xs", isIncome ? "text-green-500" : "text-rose-400")}>
+                      {isIncome ? tx("Receita", "Income") : tx("Despesa", "Expense")}
+                    </span>
+                  );
+                })()}
               </div>
               <div className="space-y-0.5">
-                <span className="text-muted-foreground block text-[11px]">Data</span>
+                <span className="text-muted-foreground block text-[11px]">{tx("Data", "Date")}</span>
                 <span className="font-medium text-foreground text-xs tabular-nums">
                   {detailDeal.closeDate}
                 </span>
@@ -633,20 +648,20 @@ export function DealsSection() {
             {/* Metadados Adicionais */}
             <div className="p-3.5 rounded-xl bg-secondary/20 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Favorecido / Fornecedor:</span>
+                <span className="text-muted-foreground">{tx("Favorecido / Fornecedor:", "Payee / Vendor:")}</span>
                 <span className="font-medium text-foreground">{detailDeal.contact}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Método de Liquidação:</span>
+                <span className="text-muted-foreground">{tx("Método de Liquidação:", "Payment Method:")}</span>
                 <span className="font-medium text-foreground">
-                  {detailDeal.rawTransaction?.paymentMethod || "PIX Corporativo"}
+                  {detailDeal.rawTransaction?.paymentMethod || tx("PIX Corporativo", "Corporate PIX")}
                 </span>
               </div>
             </div>
 
             {detailDeal.rawTransaction?.notes && (
               <div className="text-xs space-y-1">
-                <span className="text-muted-foreground block font-medium">Observações:</span>
+                <span className="text-muted-foreground block font-medium">{tx("Observações:", "Notes:")}</span>
                 <p className="text-foreground text-xs leading-relaxed bg-secondary/30 p-3 rounded-xl">
                   {detailDeal.rawTransaction.notes}
                 </p>
@@ -659,7 +674,7 @@ export function DealsSection() {
                   type="button"
                   className="min-h-10 px-4 py-2 rounded-lg border border-input text-xs font-medium text-foreground hover:bg-secondary/60 transition-colors w-full"
                 >
-                  Fechar
+                  {tx("Fechar", "Close")}
                 </button>
               </DialogClose>
               <button
@@ -672,7 +687,7 @@ export function DealsSection() {
                 className="min-h-10 px-4 py-2 rounded-lg bg-accent text-accent-foreground text-xs font-semibold hover:bg-accent/90 transition-colors inline-flex items-center justify-center gap-1.5 w-full"
               >
                 <PencilIcon className="w-3.5 h-3.5" strokeWidth={2} />
-                <span>Editar</span>
+                <span>{tx("Editar", "Edit")}</span>
               </button>
             </DialogFooter>
           </DialogContent>
@@ -687,25 +702,26 @@ export function DealsSection() {
         <AlertDialogContent className="bg-card border-input rounded-2xl sm:max-w-md">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base font-semibold text-foreground">
-              Confirmar Exclusão
+              {tx("Confirmar Exclusão", "Confirm Deletion")}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-xs text-muted-foreground">
-              Tem certeza que deseja excluir o lançamento{" "}
+              {tx("Tem certeza que deseja excluir o lançamento", "Are you sure you want to delete the transaction")}{" "}
               <strong className="text-foreground font-semibold">
                 &quot;{dealToDelete?.company}&quot;
               </strong>{" "}
-              no valor de {dealToDelete ? formatCurrency(dealToDelete.value) : ""}? Esta ação não pode ser desfeita.
+              {tx("no valor de", "in the amount of")} {dealToDelete ? formatCurrency(dealToDelete.value, locale) : ""}?{" "}
+              {tx("Esta ação não pode ser desfeita.", "This action cannot be undone.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel className="min-h-11 sm:min-h-9 px-3.5 rounded-lg border border-input bg-secondary text-foreground hover:bg-secondary/80 text-xs">
-              Cancelar
+              {tx("Cancelar", "Cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDeleteConfirm}
               className="min-h-11 sm:min-h-9 px-4 rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 text-xs font-semibold"
             >
-              Excluir Definitivamente
+              {tx("Excluir Definitivamente", "Delete Permanently")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

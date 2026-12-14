@@ -2,36 +2,8 @@
 
 import { useMemo } from "react";
 import { useReferencePeriodQuery } from "@/hooks/use-moneta-api";
-
-const SHORT_MONTHS_PT = [
-  "Jan",
-  "Fev",
-  "Mar",
-  "Abr",
-  "Mai",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Set",
-  "Out",
-  "Nov",
-  "Dez",
-];
-
-const LONG_MONTHS_PT = [
-  "Janeiro",
-  "Fevereiro",
-  "Março",
-  "Abril",
-  "Maio",
-  "Junho",
-  "Julho",
-  "Agosto",
-  "Setembro",
-  "Outubro",
-  "Novembro",
-  "Dezembro",
-];
+import { LONG_MONTHS, SHORT_MONTHS } from "@/lib/i18n";
+import { useLanguage } from "@/providers/language-provider";
 
 export interface ReferencePeriod {
   year: number;
@@ -77,6 +49,7 @@ function getSaoPauloDateParts(date: Date): { year: number; month: number; day: n
 
 export function useReferencePeriod(): ReferencePeriod {
   const { data, isLoading, isError } = useReferencePeriodQuery();
+  const { locale } = useLanguage();
 
   return useMemo(() => {
     const { year: nowYear, month: nowMonth, day: nowDay } = getSaoPauloDateParts(new Date());
@@ -94,7 +67,9 @@ export function useReferencePeriod(): ReferencePeriod {
     const isPartialCurrentMonth =
       year === nowYear && month === nowMonth && nowDay < monthLastDay;
     const partialMonthBadgeLabel = isPartialCurrentMonth
-      ? `Mês em andamento (até ${pad2(nowDay)}/${pad2(nowMonth)})`
+      ? locale === "en"
+        ? `Month in progress (through ${pad2(nowMonth)}/${pad2(nowDay)})`
+        : `Mês em andamento (até ${pad2(nowDay)}/${pad2(nowMonth)})`
       : null;
 
     const threeMonthsAgoDate = new Date(year, month - 3, 1);
@@ -106,8 +81,11 @@ export function useReferencePeriod(): ReferencePeriod {
     const yearEnd = `${year}-12-31`;
 
     const monthIdx = Math.max(0, Math.min(11, month - 1));
-    const shortLabel = `${SHORT_MONTHS_PT[monthIdx]}/${year}`;
-    const longLabel = `${LONG_MONTHS_PT[monthIdx]} de ${year}`;
+    const shortLabel = `${SHORT_MONTHS[locale][monthIdx]}/${year}`;
+    const longLabel =
+      locale === "en"
+        ? `${LONG_MONTHS.en[monthIdx]} ${year}`
+        : `${LONG_MONTHS.pt[monthIdx]} de ${year}`;
 
     return {
       year,
@@ -127,5 +105,5 @@ export function useReferencePeriod(): ReferencePeriod {
       isLoading,
       isError,
     };
-  }, [data, isLoading, isError]);
+  }, [data, isLoading, isError, locale]);
 }

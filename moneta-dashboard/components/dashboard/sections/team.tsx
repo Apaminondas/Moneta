@@ -21,6 +21,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBudget } from "@/hooks/use-moneta-api";
 import { useReferencePeriod } from "@/hooks/use-reference-period";
+import { useLanguage } from "@/providers/language-provider";
+import { translateKnownEnum } from "@/lib/i18n";
 import { CostCenterBreakdownModal } from "@/components/dashboard/cost-center-breakdown-modal";
 import { CostCenterModal } from "@/components/dashboard/cost-center-modal";
 import { CostCenterDetailsModal } from "@/components/dashboard/cost-center-details-modal";
@@ -36,6 +38,7 @@ function CostCenterCard({
   onOpenDetails: (cc: CostCenter) => void;
   onEdit?: (cc: CostCenter) => void;
 }) {
+  const { locale, intlLocale, tx } = useLanguage();
   const quotaPercentage = member.usagePct;
   const isOverCeiling = quotaPercentage >= 100;
   const isWarning = quotaPercentage >= 80 && quotaPercentage < 100;
@@ -76,12 +79,14 @@ function CostCenterCard({
             <h4 className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">
               {member.name}
             </h4>
-            <p className="text-xs text-muted-foreground">{member.kind || "Geral"}</p>
+            <p className="text-xs text-muted-foreground">
+              {member.kind ? translateKnownEnum(member.kind, locale) : tx("Geral", "General")}
+            </p>
           </div>
         </div>
         <button
           type="button"
-          aria-label={`Ações para ${member.name}`}
+          aria-label={tx(`Ações para ${member.name}`, `Actions for ${member.name}`)}
           onClick={(e) => {
             e.stopPropagation();
             onOpenDetails(member);
@@ -95,13 +100,13 @@ function CostCenterCard({
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 mb-4">
         <div>
-          <p className="text-xs font-medium text-muted-foreground mb-1">Gasto Real</p>
+          <p className="text-xs font-medium text-muted-foreground mb-1">{tx("Gasto Real", "Actual Spend")}</p>
           <p className="text-base sm:text-lg font-bold tabular-nums text-foreground">
-            R$ {member.spent.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+            R$ {member.spent.toLocaleString(intlLocale, { minimumFractionDigits: 2 })}
           </p>
         </div>
         <div>
-          <p className="text-xs font-medium text-muted-foreground mb-1">Lançamentos</p>
+          <p className="text-xs font-medium text-muted-foreground mb-1">{tx("Lançamentos", "Transactions")}</p>
           <p className="text-base sm:text-lg font-bold tabular-nums text-foreground">{member.count}</p>
         </div>
       </div>
@@ -109,7 +114,7 @@ function CostCenterCard({
       {/* Quota progress */}
       <div className="mb-4">
         <div className="flex items-center justify-between text-xs mb-1.5">
-          <span className="text-muted-foreground font-medium">Uso do Teto</span>
+          <span className="text-muted-foreground font-medium">{tx("Uso do Teto", "Ceiling Usage")}</span>
           <span
             className={cn(
               "font-medium tabular-nums",
@@ -133,7 +138,7 @@ function CostCenterCard({
       {/* Ceiling & Change Indicator */}
       <div className="flex items-center justify-between pt-3 border-t border-border">
         <span className="text-xs text-muted-foreground tabular-nums">
-          Teto: R$ {member.ceiling.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+          {tx("Teto:", "Ceiling:")} R$ {member.ceiling.toLocaleString(intlLocale, { minimumFractionDigits: 2 })}
         </span>
         <div
           className={cn(
@@ -155,6 +160,7 @@ function CostCenterCard({
 }
 
 export function TeamSection() {
+  const { intlLocale, tx } = useLanguage();
   const [chartLoaded, setChartLoaded] = useState(false);
 
   // Estados dos modais
@@ -184,10 +190,10 @@ export function TeamSection() {
   const avgQuotaAttainment = budget?.avgCeilingAdherence ?? 0;
   const adherenceStatus =
     avgQuotaAttainment > 100
-      ? { label: "Acima do limite", colorClass: "text-destructive" }
+      ? { label: tx("Acima do limite", "Over limit"), colorClass: "text-destructive" }
       : avgQuotaAttainment >= 90
-      ? { label: "Próximo do limite", colorClass: "text-warning" }
-      : { label: "Dentro dos limites", colorClass: "text-success" };
+      ? { label: tx("Próximo do limite", "Near limit"), colorClass: "text-warning" }
+      : { label: tx("Dentro dos limites", "Within limits"), colorClass: "text-success" };
 
   // Dados do gráfico comparativo dinâmicos vindos da API
   const performanceData = costCenters.map((cc) => ({
@@ -202,9 +208,12 @@ export function TeamSection() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-foreground">Orçamentos</h2>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">{tx("Orçamentos", "Budgets")}</h2>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">
-            Controle de gastos reais consolidados versus tetos estabelecidos por centro de custo • Referência: {shortLabel}
+            {tx(
+              "Controle de gastos reais consolidados versus tetos estabelecidos por centro de custo",
+              "Consolidated actual spend versus established ceilings by cost center"
+            )} • {tx("Referência:", "Reference:")} {shortLabel}
           </p>
         </div>
       </div>
@@ -217,7 +226,7 @@ export function TeamSection() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-muted-foreground truncate">
-              Gasto Consolidado
+              {tx("Gasto Consolidado", "Consolidated Spend")}
             </span>
             <div className="w-8 h-8 rounded-xl bg-secondary/60 flex items-center justify-center shrink-0">
               <TargetIcon className="w-4 h-4 text-accent" strokeWidth={1.5} />
@@ -225,9 +234,9 @@ export function TeamSection() {
           </div>
           <div className="space-y-1">
             <div className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums">
-              {isLoadingBudget ? "..." : `R$ ${totalRevenue.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}`}
+              {isLoadingBudget ? "..." : `R$ ${totalRevenue.toLocaleString(intlLocale, { minimumFractionDigits: 2 })}`}
             </div>
-            <div className="text-xs text-muted-foreground">Consolidado do período</div>
+            <div className="text-xs text-muted-foreground">{tx("Consolidado do período", "Period consolidated")}</div>
           </div>
         </button>
 
@@ -238,7 +247,7 @@ export function TeamSection() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-muted-foreground truncate">
-              Total Lançamentos
+              {tx("Total Lançamentos", "Total Transactions")}
             </span>
             <div className="w-8 h-8 rounded-xl bg-secondary/60 flex items-center justify-center shrink-0">
               <TrendingUpIcon className="w-4 h-4 text-chart-1" strokeWidth={1.5} />
@@ -248,7 +257,7 @@ export function TeamSection() {
             <div className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground tabular-nums">
               {isLoadingBudget ? "..." : totalDeals}
             </div>
-            <div className="text-xs text-muted-foreground">Lançamentos no mês</div>
+            <div className="text-xs text-muted-foreground">{tx("Lançamentos no mês", "Transactions in month")}</div>
           </div>
         </button>
 
@@ -259,7 +268,7 @@ export function TeamSection() {
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium text-muted-foreground truncate">
-              Aderência Média ao Teto
+              {tx("Aderência Média ao Teto", "Average Ceiling Adherence")}
             </span>
             <div className="w-8 h-8 rounded-xl bg-secondary/60 flex items-center justify-center shrink-0">
               <TrophyIcon
@@ -292,20 +301,23 @@ export function TeamSection() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div>
             <h3 className="text-base font-semibold text-foreground">
-              Gasto Real vs Teto Orçamentário
+              {tx("Gasto Real vs Teto Orçamentário", "Actual Spend vs Budget Ceiling")}
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Acompanhamento comparativo por categoria (dados consolidados da API REST)
+              {tx(
+                "Acompanhamento comparativo por categoria (dados consolidados da API REST)",
+                "Comparative tracking by category (consolidated REST API data)"
+              )}
             </p>
           </div>
           <div className="flex items-center gap-4 text-xs">
             <div className="flex items-center gap-1.5">
               <div className="w-2.5 h-2.5 rounded-lg bg-chart-1" />
-              <span className="text-muted-foreground">Gasto Real (R$ k)</span>
+              <span className="text-muted-foreground">{tx("Gasto Real (R$ k)", "Actual Spend (R$ k)")}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <div className="w-2.5 h-2.5 rounded-lg bg-muted-foreground/30" />
-              <span className="text-muted-foreground">Teto (R$ k)</span>
+              <span className="text-muted-foreground">{tx("Teto (R$ k)", "Ceiling (R$ k)")}</span>
             </div>
           </div>
         </div>
@@ -340,8 +352,10 @@ export function TeamSection() {
                   }}
                   labelStyle={{ color: "var(--popover-foreground)", fontWeight: 600, marginBottom: "4px" }}
                   formatter={(value, name) => [
-                    `R$ ${Number(value ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 1 })}k`,
-                    name === "quota" ? "Teto Orçamentário" : "Gasto Real",
+                    `R$ ${Number(value ?? 0).toLocaleString(intlLocale, { minimumFractionDigits: 1 })}k`,
+                    name === "quota"
+                      ? tx("Teto Orçamentário", "Budget Ceiling")
+                      : tx("Gasto Real", "Actual Spend"),
                   ]}
                 />
                 <Bar dataKey="quota" name="quota" fill="var(--muted-foreground)" opacity={0.35} radius={[2, 2, 0, 0]} isAnimationActive={false} />
@@ -350,7 +364,7 @@ export function TeamSection() {
             </ResponsiveContainer>
           ) : (
             <div className="h-full w-full flex items-center justify-center text-xs font-medium text-muted-foreground">
-              Carregando gráfico comparativo...
+              {tx("Carregando gráfico comparativo...", "Loading comparative chart...")}
             </div>
           )}
         </div>
@@ -358,7 +372,7 @@ export function TeamSection() {
 
       {/* Cost Centers Grid */}
       <div>
-        <h3 className="text-base font-semibold text-foreground mb-4">Centros de Custo</h3>
+        <h3 className="text-base font-semibold text-foreground mb-4">{tx("Centros de Custo", "Cost Centers")}</h3>
         {isLoadingBudget ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
@@ -371,7 +385,10 @@ export function TeamSection() {
           </div>
         ) : costCenters.length === 0 ? (
           <div className="bg-card border border-border rounded-2xl shadow-xs p-8 text-center text-xs font-medium text-muted-foreground">
-            Nenhum centro de custo encontrado para o período selecionado.
+            {tx(
+              "Nenhum centro de custo encontrado para o período selecionado.",
+              "No cost centers found for the selected period."
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

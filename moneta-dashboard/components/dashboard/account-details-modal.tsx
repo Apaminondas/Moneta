@@ -35,6 +35,8 @@ import {
   useArchiveAccount,
 } from "@/hooks/use-moneta-api";
 import type { Account } from "@/types/api";
+import { useLanguage } from "@/providers/language-provider";
+import { formatIsoDate, formatMoney, translateKnownEnum } from "@/lib/i18n";
 
 interface AccountDetailsModalProps {
   open: boolean;
@@ -49,6 +51,7 @@ export function AccountDetailsModal({
   account,
   onEditAccount,
 }: AccountDetailsModalProps) {
+  const { locale, tx } = useLanguage();
   // Edição rápida de contato
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -83,10 +86,15 @@ export function AccountDetailsModal({
           phone: contactPhone.trim() || undefined,
         },
       });
-      setContactSavedMsg("Contato atualizado com sucesso!");
+      setContactSavedMsg(tx("Contato atualizado com sucesso!", "Contact updated successfully!"));
       setTimeout(() => setContactSavedMsg(""), 3000);
     } catch {
-      setContactSavedMsg("Não foi possível salvar o contato. Tente novamente.");
+      setContactSavedMsg(
+        tx(
+          "Não foi possível salvar o contato. Tente novamente.",
+          "Could not save contact. Please try again."
+        )
+      );
     }
   };
 
@@ -95,13 +103,17 @@ export function AccountDetailsModal({
       await archiveAccountMutation.mutateAsync(account.id);
       onOpenChange(false);
     } catch {
-      setContactSavedMsg("Não foi possível concluir a operação.");
+      setContactSavedMsg(
+        tx("Não foi possível concluir a operação.", "Could not complete the operation.")
+      );
     }
   };
 
   const handleSendEmail = () => {
     if (contactEmail) {
-      window.location.href = `mailto:${contactEmail}?subject=Contato%20Financeiro%20-%20${encodeURIComponent(account.name)}`;
+      window.location.href = `mailto:${contactEmail}?subject=${encodeURIComponent(
+        `${tx("Contato Financeiro", "Financial Contact")} - ${account.name}`
+      )}`;
     }
   };
 
@@ -121,10 +133,10 @@ export function AccountDetailsModal({
               </DialogTitle>
               <div className="flex items-center gap-2 mt-1">
                 <Badge variant="outline" className="text-xs border-border">
-                  {account.tier}
+                  {translateKnownEnum(account.tier, locale)}
                 </Badge>
                 <span className="text-xs text-muted-foreground">
-                  {account.segment || "Segmento não informado"}
+                  {account.segment || tx("Segmento não informado", "Segment not provided")}
                 </span>
               </div>
             </div>
@@ -139,30 +151,32 @@ export function AccountDetailsModal({
               }}
             >
               <EditIcon data-icon="inline-start" strokeWidth={1.5} />
-              Editar
+              {tx("Editar", "Edit")}
             </Button>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" size="sm" className="text-destructive hover:bg-destructive/10">
                   <ArchiveIcon data-icon="inline-start" strokeWidth={1.5} />
-                  Arquivar
+                  {tx("Arquivar", "Archive")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent className="bg-card border-border text-foreground">
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Arquivar esta conta?</AlertDialogTitle>
+                  <AlertDialogTitle>{tx("Arquivar esta conta?", "Archive this account?")}</AlertDialogTitle>
                   <AlertDialogDescription>
-                    A conta &ldquo;{account.name}&rdquo; será arquivada (soft delete). Você poderá restaurá-la
-                    ou consultar o histórico a qualquer momento.
+                    {tx(
+                      `A conta "${account.name}" será arquivada (soft delete). Você poderá restaurá-la ou consultar o histórico a qualquer momento.`,
+                      `Account "${account.name}" will be archived (soft delete). You can restore it or view its history at any time.`
+                    )}
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogCancel>{tx("Cancelar", "Cancel")}</AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleArchive}
                     className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
                   >
-                    Confirmar Arquivamento
+                    {tx("Confirmar Arquivamento", "Confirm Archive")}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -174,19 +188,25 @@ export function AccountDetailsModal({
           {/* Métricas Principais */}
           <div className="grid grid-cols-3 gap-2 p-3 rounded-xl bg-secondary/30 text-center text-xs">
             <div className="space-y-0.5">
-              <span className="text-muted-foreground block text-[11px]">Saldo Inicial</span>
+              <span className="text-muted-foreground block text-[11px]">
+                {tx("Saldo Inicial", "Opening Balance")}
+              </span>
               <span className="font-bold text-foreground text-sm tabular-nums">
-                R$ {account.openingBalance.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                {formatMoney(account.openingBalance, locale)}
               </span>
             </div>
             <div className="space-y-0.5 border-x border-border/50">
-              <span className="text-muted-foreground block text-[11px]">Movimento Total</span>
+              <span className="text-muted-foreground block text-[11px]">
+                {tx("Movimento Total", "Total Activity")}
+              </span>
               <span className="font-bold text-accent text-sm tabular-nums">
-                R$ {account.movement.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                {formatMoney(account.movement, locale)}
               </span>
             </div>
             <div className="space-y-0.5">
-              <span className="text-muted-foreground block text-[11px]">Regularidade</span>
+              <span className="text-muted-foreground block text-[11px]">
+                {tx("Regularidade", "Regularity")}
+              </span>
               <span className="font-bold text-warning text-sm tabular-nums">
                 {account.regularityPct}%
               </span>
@@ -198,12 +218,17 @@ export function AccountDetailsModal({
             <div className="flex items-center gap-2 text-muted-foreground">
               <MapPinIcon className="w-4 h-4 text-foreground shrink-0" strokeWidth={1.5} />
               <span>
-                {account.city ? `${account.city}, ${account.uf || "BR"}` : "Localização não cadastrada"}
+                {account.city
+                  ? `${account.city}, ${account.uf || "BR"}`
+                  : tx("Localização não cadastrada", "Location not registered")}
               </span>
             </div>
             <div className="flex items-center gap-2 text-muted-foreground">
               <ClockIcon className="w-4 h-4 text-foreground shrink-0" strokeWidth={1.5} />
-              <span>Última Operação: {account.lastOperationDate}</span>
+              <span>
+                {tx("Última Operação:", "Last Operation:")}{" "}
+                {formatIsoDate(account.lastOperationDate, locale)}
+              </span>
             </div>
           </div>
 
@@ -212,10 +237,13 @@ export function AccountDetailsModal({
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-foreground">
-                  Contato Responsável
+                  {tx("Contato Responsável", "Primary Contact")}
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Dados de contato da conta e parceiro corporativo
+                  {tx(
+                    "Dados de contato da conta e parceiro corporativo",
+                    "Contact details for this account and corporate partner"
+                  )}
                 </p>
               </div>
               {contactEmail && (
@@ -226,7 +254,7 @@ export function AccountDetailsModal({
                   className="text-accent hover:bg-accent/10 border-accent/30"
                 >
                   <SendIcon data-icon="inline-start" strokeWidth={1.5} />
-                  Enviar E-mail
+                  {tx("Enviar E-mail", "Send Email")}
                 </Button>
               )}
             </div>
@@ -238,13 +266,13 @@ export function AccountDetailsModal({
             <div className="space-y-2 pt-1">
               <div className="space-y-1">
                 <Label htmlFor="det-contact-name" className="text-xs">
-                  Nome do Responsável
+                  {tx("Nome do Responsável", "Contact Name")}
                 </Label>
                 <Input
                   id="det-contact-name"
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
-                  placeholder="Nome do contato"
+                  placeholder={tx("Nome do contato", "Contact name")}
                   className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                 />
               </div>
@@ -252,19 +280,19 @@ export function AccountDetailsModal({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label htmlFor="det-contact-email" className="text-xs">
-                    E-mail
+                    {tx("E-mail", "Email")}
                   </Label>
                   <Input
                     id="det-contact-email"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    placeholder="email@empresa.com"
+                    placeholder={tx("email@empresa.com", "email@company.com")}
                     className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                   />
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="det-contact-phone" className="text-xs">
-                    Telefone
+                    {tx("Telefone", "Phone")}
                   </Label>
                   <Input
                     id="det-contact-phone"
@@ -284,7 +312,9 @@ export function AccountDetailsModal({
                     disabled={updateContactMutation.isPending}
                     className="bg-accent hover:bg-accent/90 text-accent-foreground"
                   >
-                    {updateContactMutation.isPending ? "Salvando..." : "Salvar Contato"}
+                    {updateContactMutation.isPending
+                      ? tx("Salvando...", "Saving...")
+                      : tx("Salvar Contato", "Save Contact")}
                   </Button>
                 </div>
               )}

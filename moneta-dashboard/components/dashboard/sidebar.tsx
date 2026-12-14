@@ -16,6 +16,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
 } from "lucide-react";
+import { useLanguage } from "@/providers/language-provider";
 
 interface SidebarProps {
   activeSection: Section;
@@ -26,15 +27,15 @@ interface SidebarProps {
   onMobileOpenChange?: (open: boolean) => void;
 }
 
-const navItems: { id: Section; label: string; icon: React.ElementType }[] = [
-  { id: "overview", label: "Visão Geral", icon: LayoutDashboardIcon },
-  { id: "pipeline", label: "Categorias", icon: FolderTreeIcon },
-  { id: "deals", label: "Lançamentos", icon: ArrowLeftRightIcon },
-  { id: "customers", label: "Contas", icon: Building2Icon },
-  { id: "team", label: "Orçamentos", icon: WalletIcon },
-  { id: "forecasting", label: "Previsões", icon: TrendingUpIcon },
-  { id: "reports", label: "Relatórios", icon: FileSpreadsheetIcon },
-  { id: "settings", label: "Ajustes", icon: SettingsIcon },
+const navItems: { id: Section; labelPt: string; labelEn: string; icon: React.ElementType }[] = [
+  { id: "overview", labelPt: "Visão Geral", labelEn: "Overview", icon: LayoutDashboardIcon },
+  { id: "pipeline", labelPt: "Categorias", labelEn: "Categories", icon: FolderTreeIcon },
+  { id: "deals", labelPt: "Lançamentos", labelEn: "Transactions", icon: ArrowLeftRightIcon },
+  { id: "customers", labelPt: "Contas", labelEn: "Accounts", icon: Building2Icon },
+  { id: "team", labelPt: "Orçamentos", labelEn: "Budgets", icon: WalletIcon },
+  { id: "forecasting", labelPt: "Previsões", labelEn: "Forecasting", icon: TrendingUpIcon },
+  { id: "reports", labelPt: "Relatórios", labelEn: "Reports", icon: FileSpreadsheetIcon },
+  { id: "settings", labelPt: "Ajustes", labelEn: "Settings", icon: SettingsIcon },
 ];
 
 export function Sidebar({
@@ -45,6 +46,7 @@ export function Sidebar({
   mobileOpen = false,
   onMobileOpenChange,
 }: SidebarProps) {
+  const { locale, tx } = useLanguage();
   React.useEffect(() => {
     if (!mobileOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -92,7 +94,7 @@ export function Sidebar({
           {mobileOpen && (
             <button
               type="button"
-              aria-label="Fechar menu de navegação"
+              aria-label={tx("Fechar menu de navegação", "Close navigation menu")}
               onClick={() => onMobileOpenChange?.(false)}
               className="md:hidden w-11 h-11 flex items-center justify-center rounded-lg text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent transition-colors duration-150"
             >
@@ -102,9 +104,10 @@ export function Sidebar({
         </div>
 
         {/* Navigation */}
-        <nav aria-label="Navegação principal" className="flex-1 px-2 py-3 space-y-1 overflow-y-auto overflow-x-hidden">
+        <nav aria-label={tx("Navegação principal", "Main navigation")} className="flex-1 px-2 py-3 space-y-1 overflow-y-auto overflow-x-hidden">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const label = locale === "en" ? item.labelEn : item.labelPt;
             const isActive = activeSection === item.id;
             const isCollapsedDesktop = collapsed && !mobileOpen;
 
@@ -113,8 +116,8 @@ export function Sidebar({
                 key={item.id}
                 type="button"
                 aria-current={isActive ? "page" : undefined}
-                aria-label={isCollapsedDesktop ? item.label : undefined}
-                title={isCollapsedDesktop ? item.label : undefined}
+                aria-label={isCollapsedDesktop ? label : undefined}
+                title={isCollapsedDesktop ? label : undefined}
                 onClick={() => onSectionChange(item.id)}
                 className={cn(
                   "w-full min-h-11 md:min-h-10 flex items-center gap-3 px-2.5 py-2 rounded-lg text-sm transition-colors duration-150 relative",
@@ -143,7 +146,7 @@ export function Sidebar({
                     isCollapsedDesktop ? "md:opacity-0 md:w-0 md:overflow-hidden" : "opacity-100"
                   )}
                 >
-                  {item.label}
+                  {label}
                 </span>
               </button>
             );
@@ -154,7 +157,7 @@ export function Sidebar({
         <div className="hidden md:block p-2 border-t border-sidebar-border">
           <button
             type="button"
-            aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"}
+            aria-label={collapsed ? tx("Expandir barra lateral", "Expand sidebar") : tx("Recolher barra lateral", "Collapse sidebar")}
             onClick={() => onCollapsedChange(!collapsed)}
             className="w-full min-h-9 flex items-center justify-center gap-2 px-2.5 py-2 rounded-lg text-[13px] text-muted-foreground hover:text-sidebar-foreground hover:bg-sidebar-accent/50 transition-colors duration-150"
           >
@@ -163,7 +166,7 @@ export function Sidebar({
             ) : (
               <>
                 <ChevronLeftIcon className="w-4 h-4" strokeWidth={1.5} />
-                <span>Recolher</span>
+                <span>{tx("Recolher", "Collapse")}</span>
               </>
             )}
           </button>

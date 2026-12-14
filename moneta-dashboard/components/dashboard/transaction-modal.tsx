@@ -18,6 +18,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { CalendarIcon } from "lucide-react";
 import { useCategories, useCreateTransaction, useUpdateTransaction } from "@/hooks/use-moneta-api";
 import type { TransactionRequest, TransactionType, TransactionStatus } from "@/types/api";
+import { useLanguage } from "@/providers/language-provider";
+import { formatIsoDate } from "@/lib/i18n";
 
 interface TransactionModalProps {
   isOpen: boolean;
@@ -34,15 +36,6 @@ function getLocalDateString(d = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-function formatDateDisplay(isoDateStr: string): string {
-  if (!isoDateStr) return "";
-  const parts = isoDateStr.split("-");
-  if (parts.length === 3) {
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-  return isoDateStr;
-}
-
 export function TransactionModal({
   isOpen,
   onClose,
@@ -50,6 +43,7 @@ export function TransactionModal({
   defaultCategoryId,
   defaultType = "EXPENSE",
 }: TransactionModalProps) {
+  const { locale, tx } = useLanguage();
   const isEditing = Boolean(initialData?.id);
   const { data: categories = [] } = useCategories();
   const createMutation = useCreateTransaction();
@@ -108,30 +102,40 @@ export function TransactionModal({
     setErrorMsg(null);
 
     if (!description.trim()) {
-      setErrorMsg("A descrição é obrigatória.");
+      setErrorMsg(tx("A descrição é obrigatória.", "Description is required."));
       return;
     }
 
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      setErrorMsg("O valor deve ser positivo e maior que zero.");
+      setErrorMsg(
+        tx(
+          "O valor deve ser positivo e maior que zero.",
+          "Amount must be positive and greater than zero."
+        )
+      );
       return;
     }
 
     if (!date) {
-      setErrorMsg("A data é obrigatória.");
+      setErrorMsg(tx("A data é obrigatória.", "Date is required."));
       return;
     }
 
     const todayLocal = getLocalDateString();
     if (type === "EXPENSE" && date > todayLocal) {
-      setErrorMsg("Despesas não podem ser lançadas com data futura.");
+      setErrorMsg(
+        tx(
+          "Despesas não podem ser lançadas com data futura.",
+          "Expenses cannot be recorded with a future date."
+        )
+      );
       return;
     }
 
     const targetCategoryId = typeof categoryId === "number" ? categoryId : categories[0]?.id;
     if (!targetCategoryId) {
-      setErrorMsg("Selecione uma categoria válida.");
+      setErrorMsg(tx("Selecione uma categoria válida.", "Select a valid category."));
       return;
     }
 
@@ -157,7 +161,12 @@ export function TransactionModal({
       if (err instanceof Error && err.message) {
         setErrorMsg(err.message);
       } else {
-        setErrorMsg("Não foi possível salvar o lançamento. Confira os campos e tente novamente.");
+        setErrorMsg(
+          tx(
+            "Não foi possível salvar o lançamento. Confira os campos e tente novamente.",
+            "Could not save transaction. Check the fields and try again."
+          )
+        );
       }
     }
   };
@@ -169,12 +178,20 @@ export function TransactionModal({
       <DialogContent className="sm:max-w-md bg-card border-input rounded-2xl shadow-xl">
         <DialogHeader>
           <DialogTitle className="text-base font-semibold text-foreground">
-            {isEditing ? "Editar Lançamento" : "Novo Lançamento"}
+            {isEditing
+              ? tx("Editar Lançamento", "Edit Transaction")
+              : tx("Novo Lançamento", "New Transaction")}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             {isEditing
-              ? "Atualize as informações cadastrais do lançamento corporativo."
-              : "Preencha os dados da receita ou despesa corporativa."}
+              ? tx(
+                  "Atualize as informações cadastrais do lançamento corporativo.",
+                  "Update the corporate transaction details."
+                )
+              : tx(
+                  "Preencha os dados da receita ou despesa corporativa.",
+                  "Fill in the corporate income or expense details."
+                )}
           </DialogDescription>
         </DialogHeader>
 
@@ -187,14 +204,17 @@ export function TransactionModal({
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground block">
-              Descrição / Fornecedor *
+              {tx("Descrição / Fornecedor *", "Description / Vendor *")}
             </label>
             <input
               type="text"
               required
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Ex: Servidores AWS Cloud Infrastructure"
+              placeholder={tx(
+                "Ex: Servidores AWS Cloud Infrastructure",
+                "e.g. AWS Cloud Infrastructure Servers"
+              )}
               className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
             />
           </div>
@@ -202,7 +222,7 @@ export function TransactionModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground block">
-                Valor (R$) *
+                {tx("Valor (R$) *", "Amount (R$) *")}
               </label>
               <input
                 type="number"
@@ -211,14 +231,14 @@ export function TransactionModal({
                 required
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                placeholder="0,00"
+                placeholder={tx("0,00", "0.00")}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
               />
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground block">
-                Data do Lançamento *
+                {tx("Data do Lançamento *", "Transaction Date *")}
               </label>
               <Popover open={isCalendarOpen} onOpenChange={setIsCalendarOpen}>
                 <PopoverTrigger asChild>
@@ -226,7 +246,9 @@ export function TransactionModal({
                     type="button"
                     className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground flex items-center justify-between focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150 cursor-pointer"
                   >
-                    <span>{formatDateDisplay(date) || "Selecione a data"}</span>
+                    <span>
+                      {date ? formatIsoDate(date, locale) : tx("Selecione a data", "Select date")}
+                    </span>
                     <CalendarIcon data-icon="inline-end" className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />
                   </button>
                 </PopoverTrigger>
@@ -252,7 +274,7 @@ export function TransactionModal({
                         }}
                         className="text-accent hover:underline font-medium cursor-pointer"
                       >
-                        Limpar
+                        {tx("Limpar", "Clear")}
                       </button>
                       <button
                         type="button"
@@ -262,7 +284,7 @@ export function TransactionModal({
                         }}
                         className="text-accent hover:underline font-medium cursor-pointer"
                       >
-                        Hoje
+                        {tx("Hoje", "Today")}
                       </button>
                     </div>
                   </div>
@@ -274,20 +296,24 @@ export function TransactionModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground block">
-                Tipo *
+                {tx("Tipo *", "Type *")}
               </label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as TransactionType)}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150 cursor-pointer"
               >
-                <option value="EXPENSE" className="bg-popover text-foreground">Despesa (-)</option>
-                <option value="INCOME" className="bg-popover text-foreground">Receita (+)</option>
+                <option value="EXPENSE" className="bg-popover text-foreground">
+                  {tx("Despesa (-)", "Expense (-)")}
+                </option>
+                <option value="INCOME" className="bg-popover text-foreground">
+                  {tx("Receita (+)", "Income (+)")}
+                </option>
               </select>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground block">
-                Categoria *
+                {tx("Categoria *", "Category *")}
               </label>
               <select
                 value={categoryId}
@@ -295,7 +321,9 @@ export function TransactionModal({
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150 cursor-pointer"
               >
                 {categories.length === 0 ? (
-                  <option value="" className="bg-popover text-foreground">Carregando categorias...</option>
+                  <option value="" className="bg-popover text-foreground">
+                    {tx("Carregando categorias...", "Loading categories...")}
+                  </option>
                 ) : (
                   categories.map((cat) => (
                     <option key={cat.id} value={cat.id} className="bg-popover text-foreground">
@@ -310,45 +338,62 @@ export function TransactionModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground block">
-                Status *
+                {tx("Status *", "Status *")}
               </label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as TransactionStatus)}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150 cursor-pointer"
               >
-                <option value="COMPLETED" className="bg-popover text-foreground">Concluído</option>
-                <option value="PENDING" className="bg-popover text-foreground">Pendente</option>
-                <option value="CANCELED" className="bg-popover text-foreground">Cancelado</option>
+                <option value="COMPLETED" className="bg-popover text-foreground">
+                  {tx("Concluído", "Completed")}
+                </option>
+                <option value="PENDING" className="bg-popover text-foreground">
+                  {tx("Pendente", "Pending")}
+                </option>
+                <option value="CANCELED" className="bg-popover text-foreground">
+                  {tx("Cancelado", "Canceled")}
+                </option>
               </select>
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-muted-foreground block">
-                Forma de Pagamento
+                {tx("Forma de Pagamento", "Payment Method")}
               </label>
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
                 className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150 cursor-pointer"
               >
-                <option value="Transferência TED" className="bg-popover text-foreground">Transferência TED</option>
-                <option value="Boleto Bancário" className="bg-popover text-foreground">Boleto Bancário</option>
-                <option value="Cartão Corporativo" className="bg-popover text-foreground">Cartão Corporativo</option>
+                <option value="Transferência TED" className="bg-popover text-foreground">
+                  {tx("Transferência TED", "Bank Wire (TED)")}
+                </option>
+                <option value="Boleto Bancário" className="bg-popover text-foreground">
+                  {tx("Boleto Bancário", "Bank Slip (Boleto)")}
+                </option>
+                <option value="Cartão Corporativo" className="bg-popover text-foreground">
+                  {tx("Cartão Corporativo", "Corporate Card")}
+                </option>
                 <option value="PIX" className="bg-popover text-foreground">PIX</option>
-                <option value="Débito Automático" className="bg-popover text-foreground">Débito Automático</option>
+                <option value="Débito Automático" className="bg-popover text-foreground">
+                  {tx("Débito Automático", "Auto Debit")}
+                </option>
               </select>
             </div>
           </div>
 
           <div className="space-y-1.5">
             <label className="text-xs font-medium text-muted-foreground block">
-              Observações / Detalhes do Contrato
+              {tx("Observações / Detalhes do Contrato", "Notes / Contract Details")}
             </label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ex: Fatura referente ao mês de Outubro/2026"
+              placeholder={tx(
+                "Ex: Fatura referente ao mês de Outubro/2026",
+                "e.g. Invoice for October/2026"
+              )}
               className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
             />
           </div>
@@ -360,14 +405,18 @@ export function TransactionModal({
               disabled={isPending}
               className="min-h-11 sm:min-h-9 px-4 py-2 rounded-lg border border-input bg-secondary text-xs font-medium text-foreground hover:bg-secondary/80 transition-colors duration-150"
             >
-              Cancelar
+              {tx("Cancelar", "Cancel")}
             </button>
             <button
               type="submit"
               disabled={isPending}
               className="min-h-11 sm:min-h-9 px-4 py-2 rounded-lg bg-accent text-accent-foreground text-xs font-semibold hover:bg-accent/90 transition-colors duration-150"
             >
-              {isPending ? "Salvando..." : isEditing ? "Salvar Alterações" : "Criar Lançamento"}
+              {isPending
+                ? tx("Salvando...", "Saving...")
+                : isEditing
+                ? tx("Salvar Alterações", "Save Changes")
+                : tx("Criar Lançamento", "Create Transaction")}
             </button>
           </DialogFooter>
         </form>

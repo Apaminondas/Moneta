@@ -35,6 +35,7 @@ import {
   useGenerateReport,
 } from "@/hooks/use-moneta-api";
 import { useReferencePeriod } from "@/hooks/use-reference-period";
+import { useLanguage } from "@/providers/language-provider";
 
 interface GenerateReportModalProps {
   open: boolean;
@@ -45,6 +46,7 @@ export function GenerateReportModal({
   open,
   onOpenChange,
 }: GenerateReportModalProps) {
+  const { locale, tx } = useLanguage();
   const { data: profile } = useCompanyProfile();
   const updateProfileMutation = useUpdateCompanyProfile();
   const uploadLogoMutation = useUploadLogo();
@@ -52,12 +54,23 @@ export function GenerateReportModal({
 
   const { year: refYear, month: refMonth } = useReferencePeriod();
 
+  const defaultTitlePt = "Extrato Mensal Consolidado";
+  const defaultTitleEn = "Consolidated Monthly Statement";
+
   // Form State - Report
-  const [title, setTitle] = useState("Extrato Mensal Consolidado");
+  const [title, setTitle] = useState(() => (locale === "en" ? defaultTitleEn : defaultTitlePt));
   const [reportType, setReportType] = useState("MONTHLY_SUMMARY");
   const [year, setYear] = useState(refYear);
   const [month, setMonth] = useState(refMonth);
   const [reportSuccess, setReportSuccess] = useState(false);
+
+  const [prevLocale, setPrevLocale] = useState(locale);
+  if (locale !== prevLocale) {
+    setPrevLocale(locale);
+    if (title === defaultTitlePt || title === defaultTitleEn) {
+      setTitle(locale === "en" ? defaultTitleEn : defaultTitlePt);
+    }
+  }
 
   const periodSyncKey = `${refYear}-${refMonth}`;
   const [prevPeriodSyncKey, setPrevPeriodSyncKey] = useState(periodSyncKey);
@@ -105,13 +118,23 @@ export function GenerateReportModal({
     // Strict validation
     const validTypes = ["image/png", "image/jpeg", "image/jpg"];
     if (file.name.toLowerCase().endsWith(".svg") || !validTypes.includes(file.type)) {
-      setLogoError("Formato inválido: apenas imagens PNG ou JPG são aceitas (SVG é rejeitado por segurança).");
+      setLogoError(
+        tx(
+          "Formato inválido: apenas imagens PNG ou JPG são aceitas (SVG é rejeitado por segurança).",
+          "Invalid format: only PNG or JPG images are accepted (SVG is blocked for security)."
+        )
+      );
       setSelectedFile(null);
       return;
     }
 
     if (file.size > 1024 * 1024) {
-      setLogoError(`Arquivo muito grande (${(file.size / (1024 * 1024)).toFixed(2)} MB). O limite máximo permitido é 1 MB.`);
+      setLogoError(
+        tx(
+          `Arquivo muito grande (${(file.size / (1024 * 1024)).toFixed(2)} MB). O limite máximo permitido é 1 MB.`,
+          `File too large (${(file.size / (1024 * 1024)).toFixed(2)} MB). Maximum allowed size is 1 MB.`
+        )
+      );
       setSelectedFile(null);
       return;
     }
@@ -129,7 +152,7 @@ export function GenerateReportModal({
       setLogoSuccess(true);
       setTimeout(() => setLogoSuccess(false), 3000);
     } catch {
-      setLogoError("Não foi possível enviar o logotipo.");
+      setLogoError(tx("Não foi possível enviar o logotipo.", "Could not upload logo."));
     }
   };
 
@@ -174,13 +197,20 @@ export function GenerateReportModal({
         <DialogHeader>
           <div className="flex items-center gap-2 mb-1">
             <Badge variant="outline" className="border-accent text-accent text-xs rounded-lg">
-              Motor de Relatórios
+              {tx("Motor de Relatórios", "Reporting Engine")}
             </Badge>
-            <span className="text-xs text-muted-foreground">Exportação & Identidade</span>
+            <span className="text-xs text-muted-foreground">
+              {tx("Exportação & Identidade", "Export & Identity")}
+            </span>
           </div>
-          <DialogTitle className="text-base font-semibold text-foreground tracking-tight">Gerar Relatório Contábil</DialogTitle>
+          <DialogTitle className="text-base font-semibold text-foreground tracking-tight">
+            {tx("Gerar Relatório Contábil", "Generate Financial Report")}
+          </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Emita demonstrativos em PDF com validação e identidade visual corporativa.
+            {tx(
+              "Emita demonstrativos em PDF com validação e identidade visual corporativa.",
+              "Generate validated PDF financial statements with corporate branding."
+            )}
           </DialogDescription>
         </DialogHeader>
 
@@ -188,11 +218,11 @@ export function GenerateReportModal({
           <TabsList className="grid w-full grid-cols-2 bg-secondary/50 rounded-lg">
             <TabsTrigger value="generate" className="text-xs rounded-lg">
               <FileTextIcon data-icon="inline-start" strokeWidth={1.5} />
-              Emitir Relatório
+              {tx("Emitir Relatório", "Generate Report")}
             </TabsTrigger>
             <TabsTrigger value="profile" className="text-xs rounded-lg">
               <Building2Icon data-icon="inline-start" strokeWidth={1.5} />
-              Identidade & Logotipo
+              {tx("Identidade & Logotipo", "Identity & Logo")}
             </TabsTrigger>
           </TabsList>
 
@@ -201,13 +231,13 @@ export function GenerateReportModal({
             <form onSubmit={handleGenerate} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="rep-title" className="text-xs font-medium text-muted-foreground">
-                  Título do Relatório
+                  {tx("Título do Relatório", "Report Title")}
                 </Label>
                 <Input
                   id="rep-title"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Ex: Extrato Mensal Consolidado"
+                  placeholder={tx("Ex: Extrato Mensal Consolidado", "e.g. Consolidated Monthly Statement")}
                   required
                   className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                 />
@@ -215,26 +245,28 @@ export function GenerateReportModal({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">Tipo de Documento</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">
+                    {tx("Tipo de Documento", "Document Type")}
+                  </Label>
                   <Select value={reportType} onValueChange={setReportType}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione o tipo" />
+                      <SelectValue placeholder={tx("Selecione o tipo", "Select type")} />
                     </SelectTrigger>
                     <SelectContent className="bg-card border-border rounded-lg text-foreground">
                       <SelectItem value="MONTHLY_SUMMARY" className="text-xs">
-                        Extrato Mensal Consolidado (PDF)
+                        {tx("Extrato Mensal Consolidado (PDF)", "Consolidated Monthly Statement (PDF)")}
                       </SelectItem>
                       <SelectItem value="FINANCIAL_FLOW" className="text-xs">
-                        Demonstrativo de Fluxo de Caixa (DRE)
+                        {tx("Demonstrativo de Fluxo de Caixa (DRE)", "Cash Flow Statement (P&L)")}
                       </SelectItem>
                       <SelectItem value="COST_CENTER" className="text-xs">
-                        Relatório por Centro de Custo
+                        {tx("Relatório por Centro de Custo", "Cost Center Report")}
                       </SelectItem>
                       <SelectItem value="BALANCE_SHEET" className="text-xs">
-                        Balanço Patrimonial & Investimentos
+                        {tx("Balanço Patrimonial & Investimentos", "Balance Sheet & Investments")}
                       </SelectItem>
                       <SelectItem value="AUDIT" className="text-xs">
-                        Auditoria de Lançamentos & Conciliação
+                        {tx("Auditoria de Lançamentos & Conciliação", "Transactions Audit & Reconciliation")}
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -243,7 +275,7 @@ export function GenerateReportModal({
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1.5">
                     <Label htmlFor="rep-month" className="text-xs font-medium text-muted-foreground">
-                      Mês
+                      {tx("Mês", "Month")}
                     </Label>
                     <Select
                       value={month.toString()}
@@ -263,7 +295,7 @@ export function GenerateReportModal({
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="rep-year" className="text-xs font-medium text-muted-foreground">
-                      Ano
+                      {tx("Ano", "Year")}
                     </Label>
                     <Input
                       id="rep-year"
@@ -278,15 +310,21 @@ export function GenerateReportModal({
 
               <div className="p-3 bg-secondary/30 rounded-lg text-xs space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Cabeçalho da Empresa:</span>
+                  <span className="text-muted-foreground">
+                    {tx("Cabeçalho da Empresa:", "Company Header:")}
+                  </span>
                   <span className="font-semibold text-foreground">
-                    {profile?.companyName || "Moneta Corporativo"}
+                    {profile?.companyName || tx("Moneta Corporativo", "Moneta Corporate")}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">Logotipo Customizado:</span>
+                  <span className="text-muted-foreground">
+                    {tx("Logotipo Customizado:", "Custom Logo:")}
+                  </span>
                   <Badge variant="outline" className={`rounded-lg text-xs ${profile?.hasLogo ? "text-success border-success/30" : "text-muted-foreground"}`}>
-                    {profile?.hasLogo ? "Ativo no PDF" : "Padrão Textual"}
+                    {profile?.hasLogo
+                      ? tx("Ativo no PDF", "Active in PDF")
+                      : tx("Padrão Textual", "Text Default")}
                   </Badge>
                 </div>
               </div>
@@ -297,7 +335,7 @@ export function GenerateReportModal({
                   onClick={() => onOpenChange(false)}
                   className="min-h-11 sm:min-h-9 px-4 py-2 rounded-lg border border-input bg-secondary text-xs font-medium text-foreground hover:bg-secondary/80 transition-colors duration-150 cursor-pointer"
                 >
-                  Cancelar
+                  {tx("Cancelar", "Cancel")}
                 </button>
                 <button
                   type="submit"
@@ -305,14 +343,14 @@ export function GenerateReportModal({
                   className="min-h-11 sm:min-h-9 px-4 py-2 rounded-lg bg-accent text-accent-foreground text-xs font-semibold hover:bg-accent/90 transition-colors duration-150 cursor-pointer inline-flex items-center justify-center gap-1.5"
                 >
                   {generateReportMutation.isPending ? (
-                    "Processando PDF..."
+                    tx("Processando PDF...", "Processing PDF...")
                   ) : reportSuccess ? (
                     <span className="flex items-center gap-1.5">
                       <CheckIcon data-icon="inline-start" className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      Gerado com Sucesso!
+                      {tx("Gerado com Sucesso!", "Generated Successfully!")}
                     </span>
                   ) : (
-                    "Gerar e Salvar no Histórico"
+                    tx("Gerar e Salvar no Histórico", "Generate & Save to History")
                   )}
                 </button>
               </div>
@@ -325,13 +363,20 @@ export function GenerateReportModal({
             <div className="p-3.5 bg-secondary/30 rounded-lg space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-xs font-semibold text-foreground">Logotipo da Empresa</h3>
+                  <h3 className="text-xs font-semibold text-foreground">
+                    {tx("Logotipo da Empresa", "Company Logo")}
+                  </h3>
                   <p className="text-xs font-medium text-muted-foreground">
-                    PNG ou JPG até 1 MB. SVG é expressamente bloqueado por segurança.
+                    {tx(
+                      "PNG ou JPG até 1 MB. SVG é expressamente bloqueado por segurança.",
+                      "PNG or JPG up to 1 MB. SVG is strictly blocked for security."
+                    )}
                   </p>
                 </div>
                 <Badge variant="outline" className={`rounded-lg text-xs ${profile?.hasLogo ? "text-success border-success/30" : "text-muted-foreground"}`}>
-                  {profile?.hasLogo ? "Logotipo Salvo" : "Sem Logotipo"}
+                  {profile?.hasLogo
+                    ? tx("Logotipo Salvo", "Logo Saved")
+                    : tx("Sem Logotipo", "No Logo")}
                 </Badge>
               </div>
 
@@ -341,7 +386,7 @@ export function GenerateReportModal({
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={previewUrl}
-                      alt="Preview do Logo"
+                      alt={tx("Preview do Logo", "Logo Preview")}
                       className="w-full h-full object-contain p-1"
                     />
                   ) : (
@@ -365,7 +410,7 @@ export function GenerateReportModal({
                       className="min-h-11 sm:min-h-8 rounded-lg text-xs"
                     >
                       <UploadIcon data-icon="inline-start" strokeWidth={1.5} />
-                      Escolher Imagem
+                      {tx("Escolher Imagem", "Choose Image")}
                     </Button>
                     {selectedFile && (
                       <Button
@@ -374,7 +419,9 @@ export function GenerateReportModal({
                         disabled={uploadLogoMutation.isPending}
                         className="min-h-11 sm:min-h-8 rounded-lg bg-accent text-accent-foreground text-xs font-semibold"
                       >
-                        {uploadLogoMutation.isPending ? "Validando..." : "Salvar Logo"}
+                        {uploadLogoMutation.isPending
+                          ? tx("Validando...", "Validating...")
+                          : tx("Salvar Logo", "Save Logo")}
                       </Button>
                     )}
                   </div>
@@ -396,7 +443,12 @@ export function GenerateReportModal({
               {logoSuccess && (
                 <div className="flex items-center gap-1.5 p-2 rounded-lg bg-success/15 text-success text-xs">
                   <CheckIcon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-                  <span>Logotipo validado e atualizado nos relatórios!</span>
+                  <span>
+                    {tx(
+                      "Logotipo validado e atualizado nos relatórios!",
+                      "Logo validated and updated for reports!"
+                    )}
+                  </span>
                 </div>
               )}
             </div>
@@ -406,26 +458,26 @@ export function GenerateReportModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="cp-name" className="text-xs font-medium text-muted-foreground">
-                    Nome da Empresa
+                    {tx("Nome da Empresa", "Company Name")}
                   </Label>
                   <Input
                     id="cp-name"
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
-                    placeholder="Moneta Corporativo"
+                    placeholder={tx("Moneta Corporativo", "Moneta Corporate")}
                     className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="cp-email" className="text-xs font-medium text-muted-foreground">
-                    E-mail Institucional
+                    {tx("E-mail Institucional", "Corporate Email")}
                   </Label>
                   <Input
                     id="cp-email"
                     type="email"
                     value={companyEmail}
                     onChange={(e) => setCompanyEmail(e.target.value)}
-                    placeholder="contato@moneta.corp"
+                    placeholder={tx("contato@moneta.corp", "contact@moneta.corp")}
                     className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                   />
                 </div>
@@ -434,7 +486,7 @@ export function GenerateReportModal({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="cp-phone" className="text-xs font-medium text-muted-foreground">
-                    Telefone Comercial
+                    {tx("Telefone Comercial", "Business Phone")}
                   </Label>
                   <Input
                     id="cp-phone"
@@ -446,13 +498,16 @@ export function GenerateReportModal({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="cp-footer" className="text-xs font-medium text-muted-foreground">
-                    Texto do Rodapé
+                    {tx("Texto do Rodapé", "Footer Text")}
                   </Label>
                   <Input
                     id="cp-footer"
                     value={footerText}
                     onChange={(e) => setFooterText(e.target.value)}
-                    placeholder="Documento confidencial gerado via Moneta"
+                    placeholder={tx(
+                      "Documento confidencial gerado via Moneta",
+                      "Confidential document generated via Moneta"
+                    )}
                     className="w-full h-11 sm:h-9 px-3 rounded-lg bg-secondary/40 border border-input text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors duration-150"
                   />
                 </div>
@@ -462,7 +517,7 @@ export function GenerateReportModal({
                 {profileSuccess ? (
                   <span className="flex items-center gap-1.5 text-xs text-success">
                     <CheckIcon data-icon="inline-start" className="w-3.5 h-3.5" strokeWidth={1.5} />
-                    Dados corporativos salvos com sucesso!
+                    {tx("Dados corporativos salvos com sucesso!", "Company details saved successfully!")}
                   </span>
                 ) : (
                   <span />
@@ -472,7 +527,9 @@ export function GenerateReportModal({
                   disabled={updateProfileMutation.isPending}
                   className="min-h-11 sm:min-h-9 rounded-lg bg-secondary hover:bg-secondary/80 border border-border text-foreground text-xs font-semibold"
                 >
-                  {updateProfileMutation.isPending ? "Salvando..." : "Atualizar Dados da Empresa"}
+                  {updateProfileMutation.isPending
+                    ? tx("Salvando...", "Saving...")
+                    : tx("Atualizar Dados da Empresa", "Update Company Details")}
                 </Button>
               </div>
             </form>

@@ -4,6 +4,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { CategoryReportResponse } from "@/types/api";
 import { formatCurrency } from "@/lib/adapters";
+import { useLanguage } from "@/providers/language-provider";
 
 interface PipelineOverviewProps {
   report?: CategoryReportResponse | null;
@@ -26,6 +27,7 @@ export function PipelineOverview({
   isLoading = false,
   isError = false,
 }: PipelineOverviewProps) {
+  const { locale, tx } = useLanguage();
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   const totalExpense = report?.totalExpense ?? 0;
@@ -43,21 +45,21 @@ export function PipelineOverview({
         return {
           name: c.categoryName,
           value: pct,
-          formattedAmount: formatCurrency(c.totalExpense),
+          formattedAmount: formatCurrency(c.totalExpense, locale),
           color: colorPalette[i % colorPalette.length],
         };
       });
-  }, [report, totalExpense]);
+  }, [report, totalExpense, locale]);
 
   return (
     <div className="bg-card border border-border rounded-2xl p-5 lg:min-h-[368px] flex flex-col justify-between min-w-0 shadow-xs">
       <div>
         <div className="mb-4">
           <h2 className="text-[15px] leading-5 font-semibold tracking-tight text-foreground whitespace-nowrap">
-            Despesas por Categoria
+            {tx("Despesas por Categoria", "Expenses by Category")}
           </h2>
           <p className="text-[13px] text-muted-foreground mt-1">
-            Distribuição real por centro de custo
+            {tx("Distribuição real por centro de custo", "Actual distribution by cost center")}
           </p>
         </div>
 
@@ -72,11 +74,11 @@ export function PipelineOverview({
           </div>
         ) : isError ? (
           <div className="py-12 text-center text-xs text-destructive">
-            Erro ao carregar distribuição por categoria.
+            {tx("Erro ao carregar distribuição por categoria.", "Error loading category breakdown.")}
           </div>
         ) : stages.length === 0 ? (
           <div className="py-12 text-center border border-dashed border-border rounded-xl text-xs text-muted-foreground">
-            Sem dados no período
+            {tx("Sem dados no período", "No data for this period")}
           </div>
         ) : (
           <div className="space-y-3.5">
@@ -117,10 +119,10 @@ export function PipelineOverview({
       <div className="pt-3 mt-4 border-t border-border">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[13px] text-muted-foreground">
-            Total Consolidado
+            {tx("Total Consolidado", "Consolidated Total")}
           </span>
           <span className="text-lg font-bold tabular-nums text-foreground text-right">
-            {isLoading ? "—" : formatCurrency(totalExpense)}
+            {isLoading ? "—" : formatCurrency(totalExpense, locale)}
           </span>
         </div>
       </div>

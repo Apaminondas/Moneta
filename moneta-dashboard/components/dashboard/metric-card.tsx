@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils";
 import { TrendingUpIcon, TrendingDownIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useLanguage } from "@/providers/language-provider";
 
 interface MetricCardProps {
   title: string;
@@ -21,9 +22,11 @@ export function MetricCard({
   value,
   change,
   changeType,
-  comparisonLabel = "vs. mês anterior",
+  comparisonLabel,
   icon: Icon,
 }: MetricCardProps) {
+  const { tx } = useLanguage();
+  const effectiveComparison = comparisonLabel ?? tx("vs. mês anterior", "vs. previous month");
   return (
     <div className="rounded-2xl border border-border bg-card p-5 flex flex-col justify-between gap-4 shadow-xs hover:border-foreground/15 hover:bg-secondary/10 transition-colors duration-150">
       <div className="flex items-start justify-between gap-2">
@@ -59,7 +62,7 @@ export function MetricCard({
             {changeType === "negative" && <TrendingDownIcon className="w-3.5 h-3.5" strokeWidth={2} />}
             <span>{change}</span>
           </span>
-          <span className="text-muted-foreground">{comparisonLabel}</span>
+          <span className="text-muted-foreground">{effectiveComparison}</span>
         </div>
       </div>
     </div>

@@ -30,6 +30,8 @@ import {
   useGeneratedReports,
 } from "@/hooks/use-moneta-api";
 import { useReferencePeriod } from "@/hooks/use-reference-period";
+import { useLanguage } from "@/providers/language-provider";
+import { SHORT_MONTHS, type Locale } from "@/lib/i18n";
 import {
   Table,
   TableBody,
@@ -43,6 +45,34 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ReportSummaryModal } from "@/components/dashboard/report-summary-modal";
 import { GenerateReportModal } from "@/components/dashboard/generate-report-modal";
 import { DataTablePagination } from "@/components/dashboard/data-table-pagination";
+
+function localizeMonthLabel(label: string, locale: Locale): string {
+  if (locale === "pt" || !label) return label;
+  let result = label;
+  SHORT_MONTHS.pt.forEach((ptMonth, idx) => {
+    const enMonth = SHORT_MONTHS.en[idx];
+    if (ptMonth !== enMonth) {
+      result = result.replace(new RegExp(`\\b${ptMonth}\\b`, "gi"), enMonth);
+    }
+  });
+  return result;
+}
+
+function localizeReportType(value: string | null | undefined, locale: Locale): string {
+  if (!value) return locale === "en" ? "Statement" : "Extrato";
+  if (locale === "pt") return value;
+  const map: Record<string, string> = {
+    Extrato: "Statement",
+    "Resumo Mensal": "Monthly Summary",
+    "Demonstrativo Mensal": "Monthly Statement",
+    Demonstrativo: "Statement",
+    "Fluxo de Caixa": "Cash Flow",
+    Orçamento: "Budget",
+    Auditoria: "Audit",
+    Categorias: "Categories",
+  };
+  return map[value] ?? value;
+}
 
 function ReportCard({
   title,
@@ -58,6 +88,7 @@ function ReportCard({
   index?: number;
   onClick?: () => void;
 }) {
+  const { tx } = useLanguage();
   return (
     <button
       type="button"
@@ -74,7 +105,7 @@ function ReportCard({
         <p className="text-xs text-muted-foreground mb-3">{description}</p>
       </div>
       <span className="flex items-center gap-1 text-xs text-accent font-medium group-hover:gap-2 transition-all duration-200">
-        Ver Relatório
+        {tx("Ver Relatório", "View Report")}
         <ChevronRightIcon data-icon="inline-end" className="w-3 h-3" strokeWidth={1.5} />
       </span>
     </button>
@@ -82,6 +113,7 @@ function ReportCard({
 }
 
 export function ReportsSection() {
+  const { locale, intlLocale, tx } = useLanguage();
   const [chartsLoaded, setChartsLoaded] = useState(false);
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
   const [summaryModalOpen, setSummaryModalOpen] = useState(false);
@@ -154,14 +186,14 @@ export function ReportsSection() {
   const displayReports = (serverReports ?? []).map((r) => ({
     id: r.id,
     name: r.title,
-    type: r.reportType || "Extrato",
+    type: localizeReportType(r.reportType, locale),
     date: r.createdAt
-      ? new Date(r.createdAt).toLocaleDateString("pt-BR", {
+      ? new Date(r.createdAt).toLocaleDateString(intlLocale, {
           day: "2-digit",
           month: "short",
           year: "numeric",
         })
-      : "N/D",
+      : tx("N/D", "N/A"),
     status: r.status?.toLowerCase() === "generating" ? "generating" : "ready",
     formattedSize: r.formattedSize,
   }));
@@ -180,9 +212,12 @@ export function ReportsSection() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-foreground">Relatórios Contábeis</h2>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">{tx("Relatórios Contábeis", "Accounting Reports")}</h2>
           <p className="text-xs text-muted-foreground mt-0.5 max-w-xl">
-            Emissão de demonstrativos em PDF e auditoria de fluxo de caixa corporativo • Referência: {shortLabel}
+            {tx(
+              "Emissão de demonstrativos em PDF e auditoria de fluxo de caixa corporativo",
+              "PDF statement generation and corporate cash flow audit"
+            )} • {tx("Referência:", "Reference:")} {shortLabel}
           </p>
         </div>
         <button
@@ -191,17 +226,20 @@ export function ReportsSection() {
           className="min-h-11 sm:min-h-9 px-3.5 rounded-lg bg-accent text-accent-foreground text-xs font-semibold hover:bg-accent/90 transition-colors duration-150 inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
         >
           <FileTextIcon data-icon="inline-start" className="w-4 h-4 shrink-0" strokeWidth={1.5} />
-          <span>Gerar Relatório</span>
+          <span>{tx("Gerar Relatório", "Generate Report")}</span>
         </button>
       </div>
       {/* Quick report cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <ReportCard
-          title="Resumo Mensal"
+          title={tx("Resumo Mensal", "Monthly Summary")}
           description={
             dashboardData
-              ? `Receita R$ ${(dashboardData.monthlyIncome || 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} • Saldo R$ ${(dashboardData.monthlyBalance || 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`
-              : "Métricas consolidadas de receitas e despesas"
+              ? tx(
+                  `Receita R$ ${(dashboardData.monthlyIncome || 0).toLocaleString(intlLocale, { maximumFractionDigits: 0 })} • Saldo R$ ${(dashboardData.monthlyBalance || 0).toLocaleString(intlLocale, { maximumFractionDigits: 0 })}`,
+                  `Income R$ ${(dashboardData.monthlyIncome || 0).toLocaleString(intlLocale, { maximumFractionDigits: 0 })} • Balance R$ ${(dashboardData.monthlyBalance || 0).toLocaleString(intlLocale, { maximumFractionDigits: 0 })}`
+                )
+              : tx("Métricas consolidadas de receitas e despesas", "Consolidated income and expense metrics")
           }
           icon={BarChart2Icon}
           color="bg-chart-1/10 text-chart-1"
@@ -209,11 +247,14 @@ export function ReportsSection() {
           onClick={() => openSummary("monthlySummary")}
         />
         <ReportCard
-          title="Taxa de Poupança"
+          title={tx("Taxa de Poupança", "Savings Rate")}
           description={
             dashboardData
-              ? `${(dashboardData.savingsRate || 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% do faturamento retido no caixa`
-              : "Análise do índice de economia pessoal"
+              ? tx(
+                  `${(dashboardData.savingsRate || 0).toLocaleString(intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% do faturamento retido no caixa`,
+                  `${(dashboardData.savingsRate || 0).toLocaleString(intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}% of revenue retained in cash`
+                )
+              : tx("Análise do índice de economia pessoal", "Savings rate analysis")
           }
           icon={TrendingUpIcon}
           color="bg-accent/10 text-accent"
@@ -221,11 +262,14 @@ export function ReportsSection() {
           onClick={() => openSummary("savingsRate")}
         />
         <ReportCard
-          title="Fontes de Renda"
+          title={tx("Fontes de Renda", "Income Sources")}
           description={
             dashboardData && dashboardData.revenueSources.length > 0
-              ? `${dashboardData.revenueSources.length} fontes corporativas ativas`
-              : "Detalhamento das origens de crédito"
+              ? tx(
+                  `${dashboardData.revenueSources.length} fontes corporativas ativas`,
+                  `${dashboardData.revenueSources.length} active corporate sources`
+                )
+              : tx("Detalhamento das origens de crédito", "Breakdown of credit origins")
           }
           icon={PieChartIcon}
           color="bg-warning/10 text-warning border-warning/30"
@@ -233,11 +277,14 @@ export function ReportsSection() {
           onClick={() => openSummary("incomeSources")}
         />
         <ReportCard
-          title="Previsão & Teto"
+          title={tx("Previsão & Teto", "Forecast & Ceiling")}
           description={
             dashboardData
-              ? `Gasto R$ ${(dashboardData.totalSpent || 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} de R$ ${(dashboardData.totalCeiling || 0).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`
-              : "Projeções e limites orçamentários"
+              ? tx(
+                  `Gasto R$ ${(dashboardData.totalSpent || 0).toLocaleString(intlLocale, { maximumFractionDigits: 0 })} de R$ ${(dashboardData.totalCeiling || 0).toLocaleString(intlLocale, { maximumFractionDigits: 0 })}`,
+                  `Spent R$ ${(dashboardData.totalSpent || 0).toLocaleString(intlLocale, { maximumFractionDigits: 0 })} of R$ ${(dashboardData.totalCeiling || 0).toLocaleString(intlLocale, { maximumFractionDigits: 0 })}`
+                )
+              : tx("Projeções e limites orçamentários", "Projections and budget limits")
           }
           icon={CalendarIcon}
           color="bg-accent/10 text-accent border border-accent/20"
@@ -252,8 +299,8 @@ export function ReportsSection() {
         <div className="bg-card border border-border rounded-2xl shadow-xs p-4 sm:p-5">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-base font-semibold text-foreground">Evolução da Taxa de Poupança</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Percentual poupado mensalmente sobre as receitas</p>
+              <h3 className="text-base font-semibold text-foreground">{tx("Evolução da Taxa de Poupança", "Savings Rate Evolution")}</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">{tx("Percentual poupado mensalmente sobre as receitas", "Monthly percentage saved from income")}</p>
             </div>
             {(() => {
               const validRates = (dashboardData?.savingsRateEvolution ?? []).filter(
@@ -263,7 +310,7 @@ export function ReportsSection() {
               if (validRates.length < 2 || validRates[0].rate === 0) {
                 return (
                   <div className="text-xs text-muted-foreground font-medium tabular-nums">
-                    N/D
+                    {tx("N/D", "N/A")}
                   </div>
                 );
               }
@@ -284,11 +331,11 @@ export function ReportsSection() {
                     <TrendingUpIcon className="w-3.5 h-3.5 rotate-180" strokeWidth={1.5} />
                   )}
                   {isPos ? "+" : ""}
-                  {diff.toLocaleString("pt-BR", {
+                  {diff.toLocaleString(intlLocale, {
                     minimumFractionDigits: 1,
                     maximumFractionDigits: 1,
                   })}
-                  % no período
+                  {tx("% no período", "% in period")}
                 </div>
               );
             })()}
@@ -301,11 +348,11 @@ export function ReportsSection() {
               </div>
             ) : isErrorDashboard ? (
               <div className="h-full w-full flex items-center justify-center text-xs text-destructive">
-                Erro ao carregar evolução da taxa de poupança.
+                {tx("Erro ao carregar evolução da taxa de poupança.", "Error loading savings rate evolution.")}
               </div>
             ) : !hasConversionData ? (
               <div className="h-full w-full flex items-center justify-center border border-dashed border-border rounded-xl text-xs text-muted-foreground">
-                Sem dados no período
+                {tx("Sem dados no período", "No data for this period")}
               </div>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
@@ -316,6 +363,7 @@ export function ReportsSection() {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fill: "var(--muted-foreground)", fontSize: 12, fontFamily: "var(--font-sans), sans-serif" }}
+                    tickFormatter={(v) => localizeMonthLabel(String(v ?? ""), locale)}
                     dy={10}
                   />
                   <YAxis
@@ -335,11 +383,12 @@ export function ReportsSection() {
                       color: "var(--popover-foreground)",
                     }}
                     labelStyle={{ color: "var(--popover-foreground)", fontWeight: 600 }}
+                    labelFormatter={(label) => localizeMonthLabel(String(label ?? ""), locale)}
                     formatter={(value: unknown) => [
                       value === null || value === undefined
-                        ? "N/D"
-                        : `${Number(value).toFixed(1)}%`,
-                      "Taxa de Poupança",
+                        ? tx("N/D", "N/A")
+                        : `${Number(value).toLocaleString(intlLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`,
+                      tx("Taxa de Poupança", "Savings Rate"),
                     ]}
                   />
                   <Line
@@ -361,8 +410,8 @@ export function ReportsSection() {
         {/* Lead sources pie chart */}
         <div className="bg-card border border-border rounded-2xl shadow-xs p-4 sm:p-5">
           <div className="mb-6">
-            <h3 className="text-sm font-semibold text-foreground">Origem das Receitas</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Distribuição das fontes de crédito no mês</p>
+            <h3 className="text-sm font-semibold text-foreground">{tx("Origem das Receitas", "Revenue Sources")}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{tx("Distribuição das fontes de crédito no mês", "Distribution of credit sources in the month")}</p>
           </div>
           {!isReady || isLoadingDashboard || !chartsLoaded ? (
             <div className="h-[180px] flex items-center gap-6">
@@ -375,11 +424,11 @@ export function ReportsSection() {
             </div>
           ) : isErrorDashboard ? (
             <div className="h-[180px] flex items-center justify-center text-xs text-destructive">
-              Erro ao carregar origem das receitas.
+              {tx("Erro ao carregar origem das receitas.", "Error loading revenue sources.")}
             </div>
           ) : sourceData.length === 0 ? (
             <div className="h-[180px] flex items-center justify-center border border-dashed border-border rounded-xl text-xs text-muted-foreground">
-              Sem dados no período
+              {tx("Sem dados no período", "No data for this period")}
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row items-center gap-6">
@@ -428,8 +477,8 @@ export function ReportsSection() {
       <div className="bg-card border border-border rounded-2xl shadow-xs overflow-hidden">
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border">
           <div>
-            <h3 className="text-sm font-semibold text-foreground">Relatórios Recentes</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">Documentos e demonstrativos contábeis gerados</p>
+            <h3 className="text-sm font-semibold text-foreground">{tx("Relatórios Recentes", "Recent Reports")}</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">{tx("Documentos e demonstrativos contábeis gerados", "Generated accounting documents and statements")}</p>
           </div>
           <button
             type="button"
@@ -437,17 +486,17 @@ export function ReportsSection() {
             className="min-h-11 sm:min-h-9 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-secondary border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
           >
             <FileTextIcon data-icon="inline-start" className="w-3.5 h-3.5" strokeWidth={1.5} />
-            Gerar Novo
+            {tx("Gerar Novo", "Generate New")}
           </button>
         </div>
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
               <TableRow className="border-border hover:bg-transparent">
-                <TableHead className="text-xs font-medium text-muted-foreground">Documento</TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground">Tipo</TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground">Data</TableHead>
-                <TableHead className="text-xs font-medium text-muted-foreground text-right">Ação</TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">{tx("Documento", "Document")}</TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">{tx("Tipo", "Type")}</TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground">{tx("Data", "Date")}</TableHead>
+                <TableHead className="text-xs font-medium text-muted-foreground text-right">{tx("Ação", "Action")}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -463,13 +512,13 @@ export function ReportsSection() {
               ) : isErrorReports ? (
                 <TableRow className="border-border">
                   <TableCell colSpan={4} className="py-8 text-center text-xs text-destructive">
-                    Erro ao carregar histórico de relatórios.
+                    {tx("Erro ao carregar histórico de relatórios.", "Error loading report history.")}
                   </TableCell>
                 </TableRow>
               ) : paginatedReports.length === 0 ? (
                 <TableRow className="border-border">
                   <TableCell colSpan={4} className="py-8 text-center text-xs text-muted-foreground">
-                    Sem dados no período
+                    {tx("Sem dados no período", "No data for this period")}
                   </TableCell>
                 </TableRow>
               ) : (
@@ -500,12 +549,12 @@ export function ReportsSection() {
                     {report.status === "generating" ? (
                       <div className="inline-flex items-center gap-2 text-xs text-warning">
                         <ClockIcon className="w-3.5 h-3.5" strokeWidth={1.5} />
-                        Gerando...
+                        {tx("Gerando...", "Generating...")}
                       </div>
                     ) : (
                       <button
                         type="button"
-                        aria-label={`Baixar relatório ${report.name}`}
+                        aria-label={tx(`Baixar relatório ${report.name}`, `Download report ${report.name}`)}
                         onClick={() => handleDownload(report.id)}
                         disabled={downloadingId === report.id}
                         className="min-h-11 sm:min-h-8 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring transition-colors"
@@ -515,7 +564,7 @@ export function ReportsSection() {
                         ) : (
                           <DownloadIcon data-icon="inline-start" className="w-3.5 h-3.5" strokeWidth={1.5} />
                         )}
-                        {downloadingId === report.id ? "Baixando..." : "Baixar"}
+                        {downloadingId === report.id ? tx("Baixando...", "Downloading...") : tx("Baixar", "Download")}
                       </button>
                     )}
                   </TableCell>
@@ -532,7 +581,7 @@ export function ReportsSection() {
             totalItems={displayReports.length}
             pageSize={reportsPageSize}
             onPageChange={setReportsPage}
-            itemName="documentos"
+            itemName={tx("documentos", "documents")}
           />
         )}
       </div>
