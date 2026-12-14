@@ -1,6 +1,7 @@
 import { useRef, useState } from "react"
-import { Globe, Menu, Monitor, X } from "lucide-react"
+import { ExternalLink, Globe, Menu, Monitor, X } from "lucide-react"
 import { gsap, ScrollTrigger, scrollToSection, useGSAP } from "@/lib/gsap"
+import { hasConfiguredUrl, SITE_LINKS } from "@/config/links"
 import { useLanguage } from "@/lib/i18n"
 import { GitHubCta } from "./github-action"
 import { MonetaBrand } from "./moneta-brand"
@@ -29,6 +30,7 @@ const SECTION_TO_NAV: ReadonlyArray<{ selector: string; navHref: string }> = [
 
 export function Navbar() {
   const { locale, setLocale, tx } = useLanguage()
+  const liveDashboardReady = hasConfiguredUrl(SITE_LINKS.dashboardLiveUrl)
   const headerRef = useRef<HTMLElement>(null)
   const progressBarRef = useRef<HTMLDivElement>(null)
   const activeHrefRef = useRef<string | null>(null)
@@ -200,14 +202,27 @@ export function Navbar() {
           </div>
 
           <ThemeToggle />
-          <a
-            href="#preview"
-            onClick={(e) => handleNavClick(e, "#preview")}
-            className="hidden items-center gap-1.5 rounded-lg border border-border bg-secondary/75 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
-          >
-            <Monitor size={14} className="text-primary" />
-            Dashboard
-          </a>
+          {liveDashboardReady ? (
+            <a
+              href={SITE_LINKS.dashboardLiveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden items-center gap-1.5 rounded-lg border border-border bg-secondary/75 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
+            >
+              <Monitor size={14} className="text-primary" />
+              {tx("Demo ao vivo", "Live Demo")}
+              <ExternalLink size={12} className="text-muted-foreground" />
+            </a>
+          ) : (
+            <a
+              href="#preview"
+              onClick={(e) => handleNavClick(e, "#preview")}
+              className="hidden items-center gap-1.5 rounded-lg border border-border bg-secondary/75 px-3 py-2 text-xs font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex"
+            >
+              <Monitor size={14} className="text-primary" />
+              Dashboard
+            </a>
+          )}
           <GitHubCta variant="navbar" label="GitHub" className="hidden sm:inline-flex" />
 
           <button
@@ -258,14 +273,28 @@ export function Navbar() {
             })}
           </ul>
           <div className="mt-3 flex flex-col gap-2">
-            <a
-              href="#preview"
-              onClick={(e) => handleNavClick(e, "#preview")}
-              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/80 px-4 py-2.5 text-sm font-medium text-foreground"
-            >
-              <Monitor size={15} className="text-primary" />
-              {tx("Exibição Visual da Dashboard", "Visual Dashboard Showcase")}
-            </a>
+            {liveDashboardReady ? (
+              <a
+                href={SITE_LINKS.dashboardLiveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/80 px-4 py-2.5 text-sm font-medium text-foreground"
+              >
+                <Monitor size={15} className="text-primary" />
+                {tx("Abrir Demo ao Vivo", "Open Live Demo")}
+                <ExternalLink size={14} className="text-muted-foreground" />
+              </a>
+            ) : (
+              <a
+                href="#preview"
+                onClick={(e) => handleNavClick(e, "#preview")}
+                className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-border bg-secondary/80 px-4 py-2.5 text-sm font-medium text-foreground"
+              >
+                <Monitor size={15} className="text-primary" />
+                {tx("Exibição Visual da Dashboard", "Visual Dashboard Showcase")}
+              </a>
+            )}
             <GitHubCta
               variant="hero"
               label={tx("Código no GitHub", "Code on GitHub")}
